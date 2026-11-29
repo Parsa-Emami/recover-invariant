@@ -1,0 +1,26 @@
+name: R10 Restic live evidence
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  restic:
+    name: Restic synthetic adapter E2E
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install distro-packaged Restic
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends restic
+          dpkg-query -W restic
+          apt-cache policy restic
+          restic version
+          test "$(id -u)" -ne 0
+      - name: Run four real synthetic scenarios
+        run: python3 -m tests_live_restic

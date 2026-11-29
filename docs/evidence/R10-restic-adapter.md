@@ -1,0 +1,18 @@
+# R10 · Experimental local Restic adapter
+
+Status: candidate only; R07 acceptance is still blocked. No production integration or merge approval claimed. Baseline [c7287ad](https://github.com/Parsa-Emami/recover-invariant/commit/c7287adce93e2e9201722b2336ebd9a359de3a0d).
+
+## Scope and contract
+
+Python 3.11+ and a trusted, operator-installed Restic executable (BSD-2-Clause; [upstream](https://github.com/restic/restic)). No Python dependencies or mandatory cloud service. Ubuntu 24.04 distro package is used in CI; exact installed version is logged, not claimed pinned. Review OS package advisories and upstream license before production acceptance. No credentials, existing repository, path, backend URL or arbitrary command flags accepted. The adapter creates an encrypted repository with a random ephemeral password in a private temporary directory, generates 100 canonical rows, backs them up, checks repository data, appends a synthetic event, restores into a fresh private directory, verifies exact bytes and removes only its temporary directory. Corruption modifies only a pack in that disposable repository. This is not a backup scheduler or arbitrary production restore. Trusted local host, trusted executable and private directory assumed; hard kill may prevent cleanup.
+
+    python3 restic_adapter.py --case positive
+    python3 restic_adapter.py --case missing
+    python3 restic_adapter.py --case corrupt
+    python3 restic_adapter.py --case budget
+
+JSON schema: recover-invariant.restic.report.v1; status ok/findings/invalid_input maps to exit 0/1/2. Results include case, stable finding codes, Restic version, integrity result, restore exit, measured restore-and-verify milliseconds, exact row match/count/digest, synthetic watermarks/gap, and cleanup. Unavailable observations are null. Successful recovery requires exact bytes and verified cleanup; negative cases return 1. A 60-second synthetic data gap is not a production RPO measurement. The budget case uses a fixed zero-second budget. No raw tool output, path, secret, or data rows are emitted.
+
+## Before / after, reviews and acceptance
+
+Before: R02 comparison script demonstrated file backup tools in a separate draft. After: isolated reusable local adapter, explicit versioned evidence, strict command boundary, no ambient cloud credentials or proxy, timeout, bounded restored-file comparison, four actual integration cases and 15 mock/unit regression tests. No existing required checks or workflow permissions changed. Review exact hosted logs before making any execution claim. R07 security acceptance, external feedback, package advisory review and integration with the accepted product remain pending; keep this PR draft until those gates are satisfied. No waiver of the R07 image scan.

@@ -1,0 +1,129 @@
+"""Unit tests with a synthetic runner; live CI is separate."""
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from restic_adapter import drill, environment, fixture, inspect_restore, SCHEMA
+
+
+class FakeRestic:
+    def __init__(self, failure=None):
+        self.failure = failure
+        self.commands = []
+        self.root = None
+        self.checks = 0
+
+    def run(self, binary, args, env, cwd):
+        self.commands.append(args)
+        self.root = Path(env["RESTIC_REPOSITORY"]).parent
+        command = args[1]
+        if command == self.failure:
+            return 1
+        if command == "init":
+            pack = self.root / "repository" / "data" / "aa"
+            pack.mkdir(parents=True)
+            (pack / "pack").write_bytes(b"synthetic")
+        elif command == "check":
+            self.checks += 1
+            if self.checks == 2:
+                return 1
+        elif command == "restore":
+            if args[2] == "0" * 64:
+                return 1
+            target = Path(args[-1])
+            (target / "rows.csv").write_bytes(fixture(100))
+        return 0
+
+
+class AdapterTests(unittest.TestCase):
+    def execute(self, case, failure=None):
+        fake = FakeRestic(failure)
+        result = drill(case, "/trusted/restic", fake.run, lambda *args: "0.16.4")
+        self.assertEqual(result["schema"], SCHEMA)
+        self.assertTrue(result["cleanup_verified"])
+        self.assertFalse(fake.root.exists())
+        return result, fake
+
+    def test_positive(self):
+        result, fake = self.execute("positive")
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["rows_restored"], 100)
+        self.assertEqual(result["synthetic_gap_s"], 60)
+        self.assertTrue(result["rows_match"])
+        self.assertEqual([c[1] for c in fake.commands], ["init", "backup", "check", "restore"])
+
+    def test_missing(self):
+        result, _ = self.execute("missing")
+        self.assertEqual(result["findings"], ["snapshot_unavailable"])
+        self.assertIsNone(result["rows_match"])
+
+    def test_corrupt(self):
+        result, fake = self.execute("corrupt")
+        self.assertEqual(result["findings"], ["integrity_check_failed"])
+        self.assertFalse(result["integrity_check"])
+        self.assertEqual(fake.checks, 2)
+
+    def test_budget(self):
+        result, _ = self.execute("budget")
+        self.assertEqual(result["findings"], ["synthetic_gap_budget_exceeded"])
+        self.assertTrue(result["rows_match"])
+
+    def test_init_failure(self):
+        self.assertEqual(self.execute("positive", "init")[0]["findings"], ["repository_init_failed"])
+
+    def test_backup_failure(self):
+        self.assertEqual(self.execute("positive", "backup")[0]["findings"], ["backup_failed"])
+
+    def test_check_failure(self):
+        self.assertEqual(self.execute("positive", "check")[0]["findings"], ["integrity_check_failed"])
+
+    def test_restore_failure(self):
+        self.assertEqual(self.execute("positive", "restore")[0]["findings"], ["restore_failed"])
+
+    def test_timeout(self):
+        def timeout(*args):
+            raise subprocess.TimeoutExpired("restic", 1)
+        result = drill("positive", "/trusted/restic", timeout, lambda *args: "0.16.4")
+        self.assertEqual(result["findings"], ["tool_timeout"])
+        self.assertTrue(result["cleanup_verified"])
+
+    def test_missing_binary(self):
+        with patch("restic_adapter.shutil.which", return_value=None):
+            self.assertEqual(drill("positive")["findings"], ["restic_not_available"])
+
+    def test_invalid_case(self):
+        self.assertEqual(drill("remote")["findings"], ["invalid_case"])
+
+    def test_no_ambient_credentials(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {
+            "RESTIC_PASSWORD_COMMAND": "bad", "AWS_ACCESS_KEY_ID": "test",
+            "RESTIC_REPOSITORY": "s3:remote", "HTTP_PROXY": "test"
+        }):
+            env = environment(Path(directory))
+            self.assertNotIn("RESTIC_PASSWORD_COMMAND", env)
+            self.assertNotIn("AWS_ACCESS_KEY_ID", env)
+            self.assertNotIn("HTTP_PROXY", env)
+            self.assertTrue(env["RESTIC_REPOSITORY"].startswith(directory))
+            self.assertEqual(len(env["RESTIC_PASSWORD"]), 64)
+
+    def test_unexpected_restored_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "rows.csv").write_bytes(fixture(100))
+            (root / "extra").write_bytes(b"x")
+            self.assertFalse(inspect_restore(root, fixture(100)))
+
+    def test_symlink_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "rows.csv").symlink_to("/etc/passwd")
+            self.assertFalse(inspect_restore(root, fixture(100)))
+
+    def test_oversized_restored_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "rows.csv").write_bytes(fixture(100) + b"x")
+            self.assertFalse(inspect_restore(root, fixture(100)))
