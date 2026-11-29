@@ -23,7 +23,7 @@ The proof of concept uses Python's standard library and runs locally on syntheti
 | R11 | Security hardening | Partial | [Offline descriptor hardening, mutation tests and live threat review](docs/evidence/R11-offline-hardening.md); live image/package advisory and independent acceptance gates remain open. |
 | R12 | Benchmark | Partial | [Reproducible synthetic checksum suite and regression gate](docs/benchmark.md); accepted live engine corpus and independent performance validation remain pending. |
 | R13 | Independent testing | Partial | [Clean-checkout reproduction protocol](docs/independent-testing.md) and automated harness; 0 verified independent testers, accepted live-engine evidence pending. |
-| R14 | Documentation | Partial | Publish setup, architecture, troubleshooting and versioned CLI documentation. Extend product documentation as R07 integrations land. |
+| R14 | Documentation | Partial | [Installation](docs/installation.md), [architecture](docs/architecture.md), [CLI](docs/cli.md), [troubleshooting](docs/troubleshooting.md), [developer guide](docs/developer-guide.md), static Pages and automated documentation checks; accepted live-engine docs remain pending. |
 | R15 | Public beta | Planned | Publish an explicitly marked pre-stable release after reviewing CI, SBOM, signing verification and known limitations. |
 | R16 | Stable release | Planned | Close acceptance gaps, verify reproducible release artifacts and publish compatibility and maintenance policies. |
 | R17 | Community development | Planned | Triage public feedback and publish independently reproducible contribution tasks. |

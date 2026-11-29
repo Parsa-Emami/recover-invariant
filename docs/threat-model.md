@@ -7,7 +7,7 @@
 | File to CLI | Oversized, malformed or ambiguous JSON | Size limit, rejects duplicate keys and handles invalid input without echoing raw input |
 | Evaluator to report | Identifiers or evidence accidentally disclosed | Use synthetic fixtures, inspect output before sharing and keep results outside Git |
 | GitHub Actions | Untrusted contributions or dependency drift | Read-only PR jobs, full-SHA action pins and no mandatory product secrets |
-| Build to release | Substituted or incomplete artifacts | SHA-256 manifest, signed provenance and signed SBOM attestations in release workflow |
+| Build to release | Substituted or incomplete artifacts | SHA-256 manifest, draft workflow requests provenance and SBOM attestations; actual signature verification remains pending |
 
 Run with synthetic data and ordinary user permissions. The prototype assumes the local fixture directory is controlled by its operator. Inputs provide observations and can omit evidence or misstate what happened; validation results do not establish provenance of input records. Real data connectors require a separate boundary review.
 
@@ -28,3 +28,5 @@ The R08 schema key is reserved: unknown versions and unknown v1 fields fail clos
 | CI supply chain | Full-SHA action pins, dependency/secret check, CodeQL and active protected main | Release attestation and independent acceptance remain unverified |
 
 R07 and R10 are draft candidates, not shipped components. Do not mark R11 complete until live security gates, interruption and independent review evidence are satisfied. Never suppress findings to obtain a green gate.
+
+See [known limitations](status.md) for the distinction between main and draft candidate evidence. R13 confirms local archive checksums, not signed release provenance. No production data is supported by the current prototype.

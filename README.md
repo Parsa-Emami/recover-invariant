@@ -10,7 +10,7 @@ SREs and database administrators need evidence that critical backups can be rest
 
 ## Quickstart
 
-Requires Python 3.11 or later. Use a system Python installation. The core uses only its standard library and reads local files.
+Requires Linux, Git and Python 3.11 or later. Use a system Python installation as an ordinary user. The core uses only its standard library and reads local files. See [installation](docs/installation.md) for platform and size restrictions.
 
 
 ```sh
@@ -18,7 +18,7 @@ git clone https://github.com/Parsa-Emami/recover-invariant.git
 cd recover-invariant
 python3 check.py examples/pass.json
 python3 check.py examples/finding.json
-python3 -m unittest discover -s tests -v
+PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
 ```
 
 The second command deliberately exits with status 1 and reports `checksum_mismatch`. For versioned JSON use `python3 check.py --output-version v1 examples/pass-v1.json`; migrate legacy fixtures with `--upgrade-fixture` (see the CLI contract).
@@ -28,7 +28,7 @@ The second command deliberately exits with status 1 and reports `checksum_mismat
 - [Project rules](RULES.md), [roadmap](ROADMAP.md), and [contributing](CONTRIBUTING.md)
 - [Security reporting](SECURITY.md) and [license](LICENSE)
 - [Published documentation](https://parsa-emami.github.io/recover-invariant/)
-
 - [Reproducible performance benchmark](docs/benchmark.md)
-
 - [Independent clean-checkout testing](docs/independent-testing.md)
+
+- [Troubleshooting](docs/troubleshooting.md), [developer guide](docs/developer-guide.md), and [known limitations](docs/status.md)
