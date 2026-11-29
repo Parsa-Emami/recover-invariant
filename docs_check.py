@@ -53,7 +53,8 @@ def validate_link(root, source, link, ids=None):
 
 def check_links(root):
     files = sorted(set(root.glob("*.md")) | set((root / "docs").rglob("*.md"))
-                   | set((root / "docs").rglob("*.html")))
+                   | set((root / "docs").rglob("*.html"))
+                   | set((root / ".github").rglob("*.md")))
     checked = 0
     errors = []
     for source in files:

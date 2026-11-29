@@ -11,3 +11,4 @@
 - Publish expanded documentation and static Pages with automated link and CLI example verification.
 - Add reproducible offline source artifact and attestation rehearsal; keep public publication blocked.
 - Add fail-closed stable readiness register, compatibility corpus and rollback rehearsal.
+- Add maintainer-led governance, community contribution and feedback workflows, starter tasks, and template validation.

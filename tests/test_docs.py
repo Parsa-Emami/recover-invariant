@@ -46,3 +46,19 @@ class DocumentationTests(unittest.TestCase):
             root = Path(directory)
             (root / "README.md").write_text("[bad](no.md)")
             self.assertEqual(len(check_links(root)[2]), 1)
+
+    def test_community_template_links_are_checked(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            templates = root / ".github" / "ISSUE_TEMPLATE"
+            templates.mkdir(parents=True)
+            (templates / "bug.md").write_text("[missing](../../SECURITY.md)")
+            self.assertEqual(len(check_links(root)[2]), 1)
+
+    def test_community_templates_and_governance_present(self):
+        for path in ("GOVERNANCE.md", "docs/community.md", ".github/ISSUE_TEMPLATE/config.yml",
+                     ".github/ISSUE_TEMPLATE/feedback.md", ".github/pull_request_template.md"):
+            self.assertTrue((ROOT / path).is_file(), path)
+        config = (ROOT / ".github/ISSUE_TEMPLATE/config.yml").read_text()
+        self.assertIn("blank_issues_enabled: false", config)
+        self.assertIn("/security/advisories/new", config)
