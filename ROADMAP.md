@@ -21,7 +21,7 @@ The proof of concept uses Python's standard library and runs locally on syntheti
 | R09 | Web workspace | Planned | Ship a local UI only if pilot feedback shows that it improves the evidence triage workflow. |
 | R10 | Integrations | Partial | [Draft Restic adapter PR #19](https://github.com/Parsa-Emami/recover-invariant/pull/19), synthetic-only local experiment; [status and evidence](docs/evidence/R10-status-20261129.md). Product integration and acceptance pending R07. |
 | R11 | Security hardening | Partial | [Offline descriptor hardening, mutation tests and live threat review](docs/evidence/R11-offline-hardening.md); live image/package advisory and independent acceptance gates remain open. |
-| R12 | Benchmark | Partial | Run the included microbenchmark as a baseline. Add a representative corpus and report median, p95 and machine configuration. |
+| R12 | Benchmark | Partial | [Reproducible synthetic checksum suite and regression gate](docs/benchmark.md); accepted live engine corpus and independent performance validation remain pending. |
 | R13 | Independent testing | Planned | Have external users repeat the demo and confirm failure evidence from a clean checkout. |
 | R14 | Documentation | Partial | Publish setup, architecture, troubleshooting and versioned CLI documentation. Extend product documentation as R07 integrations land. |
 | R15 | Public beta | Planned | Publish an explicitly marked pre-stable release after reviewing CI, SBOM, signing verification and known limitations. |
