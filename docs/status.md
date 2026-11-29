@@ -18,3 +18,5 @@ Evidence: [R07](evidence/R07-live-20261129.md), [R11](evidence/R11-offline-harde
 R15 provides [source artifact and attestation rehearsal](release-readiness.md), not a published beta. The current workflow cannot publish a GitHub release.
 
 R16 [stable readiness](stable-release.md) remains blocked; no supported stable version.
+
+R17 community infrastructure and [starter tasks](community.md) are available; no independent human acceptance is claimed.

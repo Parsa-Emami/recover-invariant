@@ -26,7 +26,7 @@ The proof of concept uses Python's standard library and runs locally on syntheti
 | R14 | Documentation | Partial | [Installation](docs/installation.md), [architecture](docs/architecture.md), [CLI](docs/cli.md), [troubleshooting](docs/troubleshooting.md), [developer guide](docs/developer-guide.md), static Pages and automated documentation checks; accepted live-engine docs remain pending. |
 | R15 | Public beta | Partial | [Release rehearsal and fail-closed publication gates](docs/release-readiness.md); public beta blocked pending prior-phase acceptance and verified release evidence. |
 | R16 | Stable release | Partial | [Stable readiness, compatibility, rollback and support policy](docs/stable-release.md); publication blocked pending prior acceptance and final product verification. |
-| R17 | Community development | Planned | Triage public feedback and publish independently reproducible contribution tasks. |
+| R17 | Community development | Partial | [Governance and contribution lifecycle](docs/community.md), [two starter tasks and independent-test invitation](https://github.com/Parsa-Emami/recover-invariant/issues); external feedback and participation pending. |
 | R18 | Continuous maintenance | Planned | Review dependencies and CI on a recurring basis. Publish changelogs and document supported versions. |
 
 ## Open-source release checklist
