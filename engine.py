@@ -9,7 +9,11 @@ def evaluate(data, fixture_path):
     if supplied.is_absolute() or not re.fullmatch(r"[a-f0-9]{64}", expected):
         raise ValueError("expected a relative file and a lowercase SHA-256 digest")
     root = fixture_path.resolve().parent
-    candidate = (root / supplied).resolve()
+    try:
+        candidate = (root / supplied).resolve()
+    except RuntimeError:
+        # Python 3.11/3.12 can raise RuntimeError for a symlink loop.
+        raise ValueError("unresolvable backup path") from None
     if not candidate.is_relative_to(root) or not candidate.is_file():
         return [{"code": "backup_missing_or_outside_fixture_directory"}]
     with candidate.open("rb") as backup:

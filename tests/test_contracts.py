@@ -122,3 +122,16 @@ class ContractTests(unittest.TestCase):
     def test_parser_returns_valid_data(self):
         self.assertEqual(parse_fixture(self.v1), self.v1)
         self.assertEqual(parse_fixture(self.legacy), self.legacy)
+
+    def test_symlink_loop_returns_structured_error(self):
+        target = self.root / "loop"
+        target.symlink_to("loop")
+        self.assert_invalid({**self.v1, "backup_file": "loop"})
+
+    def test_conflicting_output_and_upgrade_flags(self):
+        result = subprocess.run([sys.executable, str(ROOT / "check.py"), "--upgrade-fixture",
+                                 "--output-version", "v1", str(self.path)],
+                                capture_output=True, text=True, timeout=10, check=False)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("not allowed", result.stderr)
