@@ -34,4 +34,4 @@ Update CLI contracts when behavior changes, roadmap when acceptance evidence cha
 
 ## Release preparation
 
-The draft release workflow builds a source archive and CycloneDX SBOM, records checksums and attempts attestations. R13 verified a local archive smoke, not signatures. Do not create tags or publish releases until the roadmap release gates are satisfied. R15/R16 must verify provenance, SBOM attestations, archive integrity and accepted product behavior.
+The non-publishing [R15 release rehearsal](release-readiness.md) builds reproducible source artifacts, checksums and a scoped CycloneDX SBOM; signing is confined to trusted main. R13 verified a local archive smoke, not signatures. Do not create tags or publish releases until the roadmap release gates are satisfied. R15/R16 must verify provenance, SBOM attestations, archive integrity and accepted product behavior.
