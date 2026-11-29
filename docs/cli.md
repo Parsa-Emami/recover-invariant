@@ -31,3 +31,7 @@ python3 check.py --output-version v1 examples/upgraded.json
 ```
 
 Use a new file in the same directory; never redirect over the source fixture. Upgrade validates and emits canonical v1 data, does not read the backup, does not verify its checksum, and never modifies the input. Extra legacy fields must be explicitly reviewed/removed before migration (no silent data loss). Already-v1 input is idempotent; unsupported versions fail. On invalid input, upgrade emits a v1 invalid_input report and exits 2; check the exit before using its output. No network API is introduced. This contract applies only to local checksum evidence; R07 integration and product-wide compatibility remain open.
+
+## R11 local read boundary
+
+The hardened offline CLI requires POSIX descriptor-relative open, O_NOFOLLOW and O_NONBLOCK (tested on Linux). Fixture symlinks and special files are rejected; backup paths may resolve to a regular file within the trusted fixture directory, but descriptor traversal never follows substituted symlinks. Backups larger than 64 MiB are rejected in this synthetic prototype; fixtures remain limited to 2 MiB. A detected file change during reading is invalid_input. Use ordinary user permissions and a trusted, non-concurrently-mutated fixture directory; this is not a sandbox against a hostile local account or mount changes. These are intentional security restrictions on the pre-1.0 interface.
