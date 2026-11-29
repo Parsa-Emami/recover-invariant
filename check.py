@@ -14,15 +14,24 @@ def unique_object(items):
     return result
 
 
+def reject_constant(value):
+    raise ValueError("non-finite JSON constant")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Verify backup integrity and produce reproducible recovery evidence.")
     parser.add_argument("fixture", type=Path)
     options = parser.parse_args()
     try:
-        if options.fixture.stat().st_size > 2 * 1024 * 1024:
+        if not options.fixture.is_file():
+            raise ValueError("fixture must be a regular file")
+        limit = 2 * 1024 * 1024
+        with options.fixture.open("rb") as stream:
+            raw = stream.read(limit + 1)
+        if len(raw) > limit:
             raise ValueError("fixture exceeds size limit")
-        data = json.loads(options.fixture.read_text(encoding="utf-8"),
-                          object_pairs_hook=unique_object)
+        data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object,
+                          parse_constant=reject_constant)
         if not isinstance(data, dict):
             raise ValueError("fixture must be a JSON object")
         findings = evaluate(data, options.fixture)
