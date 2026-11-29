@@ -60,7 +60,7 @@ def compare(tool, iteration, root):
         negative = run(["borg", "extract", f"{repo}::nonexistent"], cwd=missing, env=env, expected=1)
     if list(missing.rglob("rows.csv")):
         raise RuntimeError("missing archive produced recovery data")
-    return {"tool": tool, "iteration": iteration, "version": run([tool, "--version"]).stdout.strip(),
+    return {"tool": tool, "iteration": iteration, "version": run([tool, "version" if tool == "restic" else "--version"]).stdout.strip(),
             "rows_restored": len(restored.splitlines()), "sha256": hashlib.sha256(restored).hexdigest(),
             "source_watermark_s": 6060, "restored_watermark_s": 6000,
             "synthetic_gap_s": 60, "restore_and_verify_ms": elapsed,
