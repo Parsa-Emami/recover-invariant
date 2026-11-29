@@ -41,7 +41,7 @@ jobs:
       - name: Scan exact local executable
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
-          scan-type: fs
+          scan-type: rootfs
           scan-ref: ${{ runner.temp }}/restic-audit
           version: 'v0.70.0'
           scanners: vuln
@@ -49,5 +49,24 @@ jobs:
           ignore-unfixed: 'false'
           exit-code: '1'
           cache: 'false'
-          format: table
+          format: json
+          output: ${{ runner.temp }}/restic-scan.json
           timeout: '10m'
+      - name: Verify scanner actually analyzed the binary
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          report = json.loads((Path(os.environ['RUNNER_TEMP']) / 'restic-scan.json').read_text())
+          results = [r for r in report.get('Results', []) if r.get('Type') == 'gobinary']
+          if not results:
+              raise SystemExit('No Go binary coverage; advisory gate inconclusive')
+          for result in results:
+              vulns = result.get('Vulnerabilities') or []
+              print('Go binary target:', result.get('Target'), 'HIGH/CRITICAL findings:', len(vulns))
+              if vulns:
+                  for v in vulns:
+                      print(v.get('VulnerabilityID'), v.get('Severity'), v.get('InstalledVersion'), v.get('FixedVersion'))
+                  raise SystemExit('Unresolved high/critical findings')
+          PY
