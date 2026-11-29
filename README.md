@@ -34,3 +34,5 @@ The second command deliberately exits with status 1 and reports `checksum_mismat
 - [Troubleshooting](docs/troubleshooting.md), [developer guide](docs/developer-guide.md), and [known limitations](docs/status.md)
 
 - [Release readiness and verification](docs/release-readiness.md)
+
+- [Stable release readiness and support policy](docs/stable-release.md)

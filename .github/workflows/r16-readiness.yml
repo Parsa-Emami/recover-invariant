@@ -1,0 +1,44 @@
+name: R16 stable readiness and compatibility
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    name: Stable readiness blocker and compatibility regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify blocker register remains fail closed
+        run: |
+          set -euo pipefail
+          python3 -B stable_readiness.py --expect-blocked
+          rc=0
+          python3 -B stable_readiness.py || rc=$?
+          test "$rc" -eq 1
+      - name: Check offline compatibility and rollback rehearsal
+        run: |
+          set -euo pipefail
+          python3 -B compatibility_suite.py
+          work="$(mktemp -d "$RUNNER_TEMP/recover-r16.XXXXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          baseline=dc26e105b52ded2c721787a7a24bb0ba4cede648
+          git cat-file -e "$baseline^{commit}"
+          mkdir "$work/previous"
+          git archive "$baseline" | tar -x -C "$work/previous"
+          # Rehearse reverting to a reviewed source revision in an isolated directory.
+          # This is not a published stable version or operational data rollback.
+          python3 -B "$work/previous/check.py" --output-version v1 "$work/previous/examples/pass-v1.json"
+          rc=0
+          python3 -B "$work/previous/check.py" --output-version v1 "$work/previous/examples/finding.json" || rc=$?
+          test "$rc" -eq 1
+          python3 -B compatibility_suite.py
+          echo 'Reviewed source rollback smoke passed; no deployment or release'

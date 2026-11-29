@@ -16,3 +16,5 @@ Snapshot: 2026-11-29. [Roadmap](../ROADMAP.md) remains the phase authority; date
 Evidence: [R07](evidence/R07-live-20261129.md), [R11](evidence/R11-offline-hardening.md), [R13](evidence/R13-review-20261129.md), [benchmark](benchmark.md). R03 needs three actual interviews; R02 comparison is incomplete. R04 and R05 remain drafts. CI and AI/maintainer review do not substitute for independent evidence. Checksum is not restore proof, synthetic RPO is not production RPO, and a zero-finding scan is limited to its scanner coverage. No production SLA, platform certification or stable compatibility promise exists.
 
 R15 provides [source artifact and attestation rehearsal](release-readiness.md), not a published beta. The current workflow cannot publish a GitHub release.
+
+R16 [stable readiness](stable-release.md) remains blocked; no supported stable version.

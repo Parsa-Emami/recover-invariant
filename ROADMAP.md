@@ -25,7 +25,7 @@ The proof of concept uses Python's standard library and runs locally on syntheti
 | R13 | Independent testing | Partial | [Clean-checkout reproduction protocol](docs/independent-testing.md) and automated harness; 0 verified independent testers, accepted live-engine evidence pending. |
 | R14 | Documentation | Partial | [Installation](docs/installation.md), [architecture](docs/architecture.md), [CLI](docs/cli.md), [troubleshooting](docs/troubleshooting.md), [developer guide](docs/developer-guide.md), static Pages and automated documentation checks; accepted live-engine docs remain pending. |
 | R15 | Public beta | Partial | [Release rehearsal and fail-closed publication gates](docs/release-readiness.md); public beta blocked pending prior-phase acceptance and verified release evidence. |
-| R16 | Stable release | Planned | Close acceptance gaps, verify reproducible release artifacts and publish compatibility and maintenance policies. |
+| R16 | Stable release | Partial | [Stable readiness, compatibility, rollback and support policy](docs/stable-release.md); publication blocked pending prior acceptance and final product verification. |
 | R17 | Community development | Planned | Triage public feedback and publish independently reproducible contribution tasks. |
 | R18 | Continuous maintenance | Planned | Review dependencies and CI on a recurring basis. Publish changelogs and document supported versions. |
 
@@ -46,7 +46,7 @@ The proof of concept uses Python's standard library and runs locally on syntheti
 | P0 | Security policy and threat model | SECURITY.md and docs/threat-model.md; private vulnerability reporting enabled |
 | P0 | Dependency scanning | Stdlib inventory and manifest/action pin guard; lockfile advisory scan required when dependencies land |
 | P0 | Secret scanning | Pinned Gitleaks ran successfully in hosted CI; local command in RULES.md |
-| P1 | Signed artifacts, SBOM and provenance | Draft release workflow and local artifacts; signing and delivery unverified |
+| P1 | Signed artifacts, SBOM and provenance | [Verified source-only rehearsal](docs/evidence/R15-review-20261129.md); final product signing and delivery pending |
 | P1 | Reproducible benchmark | Local microbenchmark; representative validation planned |
 | P1 | Architecture and ADRs | docs/architecture.md and docs/adr/ |
 | P1 | Contribution, conduct and issue/PR templates | Repository templates committed |

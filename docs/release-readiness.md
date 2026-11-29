@@ -32,3 +32,5 @@ PR jobs are read-only and test packaging from two checkouts. The trusted main jo
 | Stable | BLOCKED; separate R16 acceptance and release review required |
 
 Reintroduce a publishing path only through a reviewed PR after all applicable gates, actual independent evidence, explicit version/scope approval, tag and release identity protection, signed-artifact verification and compatibility/security support policy. No automatic conversion of a rehearsal to a release. See [roadmap](../ROADMAP.md), [status](status.md) and [security reporting](../SECURITY.md).
+
+See [R16 blocker register, support and rollback policy](stable-release.md). The actual R15 source-only signing evidence is recorded in [R15 review](evidence/R15-review-20261129.md).
