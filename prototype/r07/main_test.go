@@ -65,7 +65,7 @@ func TestSuccessAndIsolation(t *testing.T) {
 	if len(f.starts)!=2 {t.Fatal("expected two isolated containers")}
 	for _,args:=range f.starts {
 		joined:=strings.Join(args," ")
-		for _,want:=range []string{"--pull=never","--network=none","--security-opt=no-new-privileges","--pids-limit=128","--memory=512m","--image-volume=ignore"} {if !strings.Contains(joined,want){t.Errorf("missing %s",want)}}
+		for _,want:=range []string{"--pull=never","--network=none","--security-opt=no-new-privileges","--pids-limit=128","--memory=512m","--read-only","--image-volume=ignore"} {if !strings.Contains(joined,want){t.Errorf("missing %s",want)}}
 		for _,bad:=range []string{"--privileged","--publish","--volume","--mount","--network=host"} {if strings.Contains(joined,bad){t.Errorf("unsafe flag %s",bad)}}
 	}
 }
@@ -92,4 +92,24 @@ func TestBoundedOutputCannotBypassViaCopy(t *testing.T) {
 	var buffer limitedBuffer
 	_,err:=io.Copy(&buffer,strings.NewReader(strings.Repeat("x",maxOutput+1)))
 	if err==nil || buffer.buffer.Len()>maxOutput {t.Fatal("oversized output accepted")}
+}
+
+func FuzzOptions(f *testing.F) {
+	f.Add("docker.io/library/postgres@sha256:"+strings.Repeat("a",64),int64(120000),int64(60))
+	f.Add("postgres:latest",int64(1),int64(0))
+	f.Add("docker.io/library/postgres@sha256:"+strings.Repeat("0",64),int64(-1),int64(86401))
+	f.Fuzz(func(t *testing.T,image string,rto,rpo int64){
+		o:=options{image:image,maxRTO:rto,maxRPO:rpo}
+		prefix:="docker.io/library/postgres@sha256:"
+		valid:=strings.HasPrefix(image,prefix)&&len(image)==len(prefix)+64&&rto>0&&rto<=180000&&rpo>=0&&rpo<=86400
+		if valid {for _,c:=range image[len(prefix):]{if !strings.ContainsRune("0123456789abcdef",c){valid=false;break}}}
+		if o.valid()!=valid {t.Fatal("unexpected acceptance")}
+	})
+}
+func FuzzParseInt(f *testing.F) {
+	for _,s:=range []string{"0","180","-1","9223372036854775808","NaN"," 120\n"} {f.Add(s)}
+	f.Fuzz(func(t *testing.T,s string){
+		n,ok:=parseInt([]byte(s))
+		if ok && n<0 {t.Fatal("accepted negative watermark")}
+	})
 }

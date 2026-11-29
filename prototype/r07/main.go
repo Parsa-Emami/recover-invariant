@@ -120,7 +120,7 @@ func ready(ctx context.Context,r runner,name string) bool {
 func start(ctx context.Context,r runner,name,id,image string) bool {
 	_,code:=r(ctx,nil,"run","--detach","--pull=never","--network=none","--name",name,
 		"--label",labelKey+"="+id,"--security-opt=no-new-privileges","--pids-limit=128",
-		"--memory=512m","--cpus=1","--image-volume=ignore","--tmpfs","/var/lib/postgresql:rw,size=256m",
+		"--memory=512m","--cpus=1","--read-only","--image-volume=ignore","--tmpfs","/var/lib/postgresql:rw,size=256m","--tmpfs","/var/run/postgresql:rw,size=16m",
 		"--env","PGDATA=/var/lib/postgresql/data","--env","POSTGRES_DB=recovery",
 		"--env","POSTGRES_HOST_AUTH_METHOD=trust",image)
 	return code==0

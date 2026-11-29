@@ -30,21 +30,17 @@ jobs:
           go version
           uname -sm
           lscpu | grep -E '^CPU\(s\):|^Model name:' || true
-      - name: Resolve alternative official Alpine image
+      - name: Pull exact previously tested Alpine image (rejected for release)
         id: image
         shell: bash
         run: |
           set -euo pipefail
-          tag=docker.io/library/postgres:17-alpine
-          podman --remote=false pull "$tag"
-          digest="$(podman --remote=false image inspect --format '{{.Digest}}' "$tag")"
-          printf '%s\n' "$digest" | grep -Eq '^sha256:[0-9a-f]{64}$'
-          image="docker.io/library/postgres@$digest"
+          image=docker.io/library/postgres@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
           podman --remote=false pull "$image"
           podman --remote=false image exists "$image"
           printf 'IMAGE=%s\n' "$image" >> "$GITHUB_ENV"
           printf 'ref=%s\n' "$image" >> "$GITHUB_OUTPUT"
-          printf 'Alternative experiment image: %s\n' "$image"
+          printf 'Pinned rejected experiment image: %s\n' "$image"
       - name: Execute positive and negative restores
         shell: bash
         run: |

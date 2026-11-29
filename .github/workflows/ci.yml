@@ -26,6 +26,8 @@ jobs:
           test -z "$(sed '/^$/d;/^command-line-arguments$/d' /tmp/recover-go-deps.txt)"
           go vet prototype/r07/main.go prototype/r07/main_test.go
           go test -race -v prototype/r07/main.go prototype/r07/main_test.go
+          go test -fuzz=FuzzOptions -fuzztime=5s -parallel=2 prototype/r07/main.go prototype/r07/main_test.go
+          go test -fuzz=FuzzParseInt -fuzztime=5s -parallel=2 prototype/r07/main.go prototype/r07/main_test.go
       - run: git show --format= --check HEAD
   supply-chain:
     name: Dependency and secret checks
