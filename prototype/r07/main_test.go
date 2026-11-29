@@ -1,0 +1,88 @@
+package main
+
+import (
+	"context"
+	"reflect"
+	"strings"
+	"testing"
+)
+
+const testID="0123456789abcdef0123456789abcdef"
+
+func testOptions() options {
+	return options{image:"docker.io/library/postgres@sha256:"+strings.Repeat("a",64),maxRTO:120000,maxRPO:60}
+}
+type fakePodman struct {
+	names map[string]bool
+	rootful bool
+	failCleanup bool
+	restored bool
+	starts [][]string
+}
+func (f *fakePodman) run(_ context.Context,input []byte,args ...string)([]byte,int) {
+	switch args[0] {
+	case "info": if f.rootful { return []byte("false"),0 };return []byte("true"),0
+	case "image": return nil,0
+	case "--version": return []byte("podman version 5.0.0"),0
+	case "container":
+		switch args[1] {
+		case "exists": if f.names[args[2]] { return nil,0 };return nil,1
+		case "inspect": return []byte(testID),0
+		}
+	case "run":
+		f.starts=append(f.starts,append([]string{},args...))
+		for i,a:=range args { if a=="--name" { f.names[args[i+1]]=true } }
+		return nil,0
+	case "rm":
+		if f.failCleanup { return nil,125 }
+		delete(f.names,args[len(args)-1]);return nil,0
+	case "exec":
+		if args[1]=="-i" {
+			if string(input)=="synthetic invalid archive" {return nil,1}
+			f.restored=true
+			return nil,0
+		}
+		if args[2]=="pg_dump" { return []byte("synthetic archive"),0 }
+		query:=args[len(args)-1]
+		switch query {
+		case "SELECT 1",""+healthSQL: return []byte("1\n"),0
+		case "SHOW server_version_num":return []byte("170005\n"),0
+		case seedSQL,laterSQL:return nil,0
+		case rowsSQL:return []byte("1|100|alpha\n2|120|beta\n"),0
+		case watermarkSQL:
+			if strings.HasSuffix(args[1],"-source") { return []byte("180\n"),0 }
+			return []byte("120\n"),0
+		}
+	}
+	return nil,125
+}
+func fresh() *fakePodman {return &fakePodman{names:map[string]bool{}}}
+func TestSuccessAndIsolation(t *testing.T) {
+	f:=fresh()
+	e:=drill(context.Background(),f.run,testOptions(),testID)
+	if e.Status!="ok" || e.DataGap==nil || *e.DataGap!=60 || e.RTOms==nil || e.CleanupVerified==nil || !*e.CleanupVerified || !f.restored || len(f.names)!=0 { t.Fatalf("unexpected evidence: %+v",e) }
+	if len(f.starts)!=2 {t.Fatal("expected two isolated containers")}
+	for _,args:=range f.starts {
+		joined:=strings.Join(args," ")
+		for _,want:=range []string{"--pull=never","--network=none","--security-opt=no-new-privileges","--pids-limit=128","--memory=512m"} {if !strings.Contains(joined,want){t.Errorf("missing %s",want)}}
+		for _,bad:=range []string{"--privileged","--publish","--volume","--mount","--network=host"} {if strings.Contains(joined,bad){t.Errorf("unsafe flag %s",bad)}}
+	}
+}
+func TestCorruptedArchiveFailsAndCleans(t *testing.T) {
+	f:=fresh();o:=testOptions();o.corrupt=true
+	e:=drill(context.Background(),f.run,o,testID)
+	if e.Status!="findings" || !reflect.DeepEqual(e.Findings,[]string{"restore_failed"}) || e.CleanupVerified==nil || !*e.CleanupVerified || e.RTOms!=nil || len(f.names)!=0 {t.Fatalf("unexpected evidence: %+v",e)}
+}
+func TestBudgetAndCleanupFailure(t *testing.T) {
+	f:=fresh();f.failCleanup=true;o:=testOptions();o.maxRPO=0
+	e:=drill(context.Background(),f.run,o,testID)
+	if e.Status!="findings" || !reflect.DeepEqual(e.Findings,[]string{"synthetic_rpo_budget_exceeded","cleanup_not_verified"}) || e.CleanupVerified==nil || *e.CleanupVerified {t.Fatalf("unexpected evidence: %+v",e)}
+}
+func TestInvalidImageAndRootfulRuntime(t *testing.T) {
+	f:=fresh();o:=testOptions();o.image="postgres:latest"
+	e:=drill(context.Background(),f.run,o,testID)
+	if e.Status!="invalid_input" || len(f.starts)!=0 {t.Fatal("mutable image accepted")}
+	f.rootful=true
+	e=drill(context.Background(),f.run,testOptions(),testID)
+	if e.Status!="invalid_input" || len(f.starts)!=0 || e.CleanupVerified!=nil {t.Fatal("rootful runtime accepted")}
+}

@@ -16,6 +16,15 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m unittest discover -s tests -v
+      - name: Test R07 Go spike (no third-party modules)
+        env:
+          GOTOOLCHAIN: local
+          GOPROXY: off
+        run: |
+          go version
+          go list -deps -f '{{if not .Standard}}{{.ImportPath}}{{end}}' prototype/r07/main.go > /tmp/recover-go-deps.txt
+          test -z "$(sed '/^$/d;/^command-line-arguments$/d' /tmp/recover-go-deps.txt)"
+          go test -race -v prototype/r07/main.go prototype/r07/main_test.go
       - run: git show --format= --check HEAD
   supply-chain:
     name: Dependency and secret checks
