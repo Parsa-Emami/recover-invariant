@@ -1,5 +1,6 @@
 import argparse
 import json
+import math
 from pathlib import Path
 
 from contracts import make_report, parse_fixture, upgrade_fixture
@@ -20,6 +21,13 @@ def reject_constant(value):
     raise ValueError("non-finite JSON constant")
 
 
+def finite_float(value):
+    parsed = float(value)
+    if not math.isfinite(parsed):
+        raise ValueError("non-finite JSON number")
+    return parsed
+
+
 def read_fixture(path):
     with regular_file(path) as (stream, info):
         if info.st_size > FIXTURE_LIMIT:
@@ -28,7 +36,7 @@ def read_fixture(path):
     if len(raw) > FIXTURE_LIMIT:
         raise ValueError("fixture exceeds size limit")
     return json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object,
-                      parse_constant=reject_constant)
+                      parse_constant=reject_constant, parse_float=finite_float)
 
 
 def main():
