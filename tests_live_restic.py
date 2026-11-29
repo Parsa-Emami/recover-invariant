@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from restic_adapter import fixture
+from restic_adapter import fixture, SCHEMA
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -21,7 +21,12 @@ def main():
             raise RuntimeError("unexpected CLI stderr")
         result = json.loads(process.stdout)
         print(json.dumps({"exit": process.returncode, **result}, sort_keys=True), flush=True)
-        if process.returncode != code or result["findings"] != findings or result["cleanup_verified"] is not True:
+        if (result["schema"] != SCHEMA or result["case"] != case
+                or result["status"] != ("ok" if code == 0 else "findings")
+                or result["max_gap_s"] != (0 if case == "budget" else 60)
+                or not result["restic_version"]
+                or process.returncode != code or result["findings"] != findings
+                or result["cleanup_verified"] is not True):
             raise RuntimeError(f"{case}: acceptance mismatch")
         if case in ("positive", "budget"):
             if not (result["rows_match"] is True and result["integrity_check"] is True

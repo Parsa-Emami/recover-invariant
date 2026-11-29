@@ -21,9 +21,9 @@ def fixture(count):
     return "".join(f"{i},{i * 60},event-{i:03d}\n" for i in range(1, count + 1)).encode("ascii")
 
 
-def report(case):
+def report(case, max_gap_s):
     return {"schema": SCHEMA, "case": case, "status": "invalid_input",
-            "findings": [], "restic_version": None, "integrity_check": None,
+            "findings": [], "max_gap_s": max_gap_s, "restic_version": None, "integrity_check": None,
             "restore_exit": None, "restore_and_verify_ms": None,
             "rows_match": None, "rows_restored": None, "sha256": None,
             "source_watermark_s": None, "restored_watermark_s": None,
@@ -66,7 +66,10 @@ def tool_version(binary, env, cwd):
 
 def inspect_restore(target, expected):
     found = []
-    for directory, dirs, files in os.walk(target, followlinks=False):
+    def walk_error(error):
+        raise error
+
+    for directory, dirs, files in os.walk(target, followlinks=False, onerror=walk_error):
         parent = Path(directory)
         if any((parent / name).is_symlink() for name in dirs):
             return False
@@ -150,14 +153,20 @@ def exercise(binary, root, case, result, run=invoke, version=tool_version):
     result.update(rows_restored=100, sha256=hashlib.sha256(expected).hexdigest(),
                   restored_watermark_s=6000, synthetic_gap_s=60,
                   restore_and_verify_ms=(time.monotonic_ns() - started) // 1_000_000)
-    if case == "budget":
+    if result["synthetic_gap_s"] > result["max_gap_s"]:
         fail(result, "synthetic_gap_budget_exceeded")
         return
     result["status"] = "ok"
 
 
-def drill(case, binary=None, run=invoke, version=tool_version):
-    result = report(case)
+def drill(case, binary=None, run=invoke, version=tool_version, max_gap_s=None):
+    if max_gap_s is None:
+        max_gap_s = 0 if case == "budget" else 60
+    result = report(case, max_gap_s)
+    if type(max_gap_s) is not int or not 0 <= max_gap_s <= 86400:
+        result["max_gap_s"] = None
+        result["findings"].append("invalid_gap_budget")
+        return result
     if case not in CASE_NAMES:
         result["findings"].append("invalid_case")
         return result
@@ -191,8 +200,9 @@ def drill(case, binary=None, run=invoke, version=tool_version):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--case", choices=CASE_NAMES, default="positive")
+    parser.add_argument("--max-gap-s", type=int, help="synthetic data gap budget; default 60, budget case 0")
     args = parser.parse_args()
-    result = drill(args.case)
+    result = drill(args.case, max_gap_s=args.max_gap_s)
     print(json.dumps(result, sort_keys=True))
     return {"ok": 0, "findings": 1, "invalid_input": 2}[result["status"]]
 

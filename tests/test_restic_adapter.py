@@ -127,3 +127,18 @@ class AdapterTests(unittest.TestCase):
             root = Path(directory)
             (root / "rows.csv").write_bytes(fixture(100) + b"x")
             self.assertFalse(inspect_restore(root, fixture(100)))
+
+    def test_explicit_budget_is_measured_not_scenario_label(self):
+        fake = FakeRestic()
+        result = drill("positive", "/trusted/restic", fake.run, lambda *args: "0.16.4", max_gap_s=59)
+        self.assertEqual(result["findings"], ["synthetic_gap_budget_exceeded"])
+        self.assertEqual(result["max_gap_s"], 59)
+        self.assertEqual(result["synthetic_gap_s"], 60)
+        self.assertTrue(result["cleanup_verified"])
+
+    def test_budget_boundary_and_invalid_budget(self):
+        fake = FakeRestic()
+        result = drill("budget", "/trusted/restic", fake.run, lambda *args: "0.16.4", max_gap_s=60)
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(drill("positive", max_gap_s=-1)["findings"], ["invalid_gap_budget"])
+        self.assertEqual(drill("positive", max_gap_s=True)["findings"], ["invalid_gap_budget"])
