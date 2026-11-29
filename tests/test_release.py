@@ -6,7 +6,7 @@ import unittest
 import uuid
 from pathlib import Path
 
-from release_artifacts import archive_name, build, digest, inspect_archive, revision, validate_version, verify, unique_object, sbom
+from release_artifacts import archive_name, build, digest, inspect_archive, revision, validate_version, verify, unique_object, sbom, verify_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -110,3 +110,33 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(first, sbom("v0.0.0-beta.1", "a" * 40, "b" * 64))
         self.assertEqual(uuid.UUID(first["serialNumber"]).version, 5)
         self.assertNotEqual(first["serialNumber"], second["serialNumber"])
+
+    def test_source_match(self):
+        with tempfile.TemporaryDirectory() as directory:
+            dest = Path(directory) / "dist"
+            build(ROOT, dest, "v0.0.0")
+            self.assertTrue(verify_source(ROOT, dest, "v0.0.0", revision(ROOT))["git_source_match"])
+
+    def test_rehashed_altered_source_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            dest = Path(directory) / "dist"
+            version = "v0.0.0"
+            sha = revision(ROOT)
+            build(ROOT, dest, version)
+            archive = dest / archive_name(version)
+            replacement = Path(directory) / "replacement.tar.gz"
+            with tarfile.open(archive, "r:gz") as original, tarfile.open(replacement, "w:gz") as changed:
+                for member in original:
+                    stream = original.extractfile(member) if member.isfile() else None
+                    if member.name.endswith("/README.md"):
+                        data = b"altered source"
+                        member.size = len(data)
+                        stream = io.BytesIO(data)
+                    changed.addfile(member, stream)
+            replacement.replace(archive)
+            bom = dest / "sbom.cdx.json"
+            bom.write_text(json.dumps(sbom(version, sha, digest(archive))))
+            (dest / "SHA256SUMS").write_text(f"{digest(archive)}  {archive.name}\n{digest(bom)}  {bom.name}\n")
+            self.assertEqual(verify(dest, version, sha)["status"], "verified")
+            with self.assertRaises(ValueError):
+                verify_source(ROOT, dest, version, sha)
