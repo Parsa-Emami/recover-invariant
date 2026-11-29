@@ -6,6 +6,7 @@ import os
 import re
 import secrets
 import shutil
+import stat
 import subprocess
 import tempfile
 import time
@@ -92,12 +93,23 @@ def damage_owned_pack(repository):
                    if not p.is_symlink() and p.is_file())
     if not packs:
         return False
-    with packs[0].open("r+b") as stream:
-        first = stream.read(1)
-        if not first:
-            return False
-        stream.seek(0)
-        stream.write(bytes([first[0] ^ 1]))
+    pack = packs[0]
+    original = pack.stat(follow_symlinks=False)
+    if not stat.S_ISREG(original.st_mode) or original.st_uid != os.geteuid():
+        return False
+    # Restic packs can be owner-read-only. Modify only this generated pack,
+    # then restore the exact original mode before testing integrity.
+    mode = stat.S_IMODE(original.st_mode)
+    pack.chmod(mode | stat.S_IWUSR)
+    try:
+        with pack.open("r+b") as stream:
+            first = stream.read(1)
+            if not first:
+                return False
+            stream.seek(0)
+            stream.write(bytes([first[0] ^ 1]))
+    finally:
+        pack.chmod(mode)
     return True
 
 

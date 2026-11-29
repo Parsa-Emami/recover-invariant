@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from restic_adapter import drill, environment, fixture, inspect_restore, SCHEMA
+from restic_adapter import drill, environment, fixture, inspect_restore, damage_owned_pack, SCHEMA
 
 
 class FakeRestic:
@@ -142,3 +142,14 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(result["status"], "ok")
         self.assertEqual(drill("positive", max_gap_s=-1)["findings"], ["invalid_gap_budget"])
         self.assertEqual(drill("positive", max_gap_s=True)["findings"], ["invalid_gap_budget"])
+
+    def test_owned_read_only_pack_corruption_preserves_mode(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            pack = root / "data" / "aa" / "pack"
+            pack.parent.mkdir(parents=True)
+            pack.write_bytes(b"abc")
+            pack.chmod(0o400)
+            self.assertTrue(damage_owned_pack(root))
+            self.assertEqual(pack.read_bytes(), b"`bc")
+            self.assertEqual(pack.stat().st_mode & 0o777, 0o400)
