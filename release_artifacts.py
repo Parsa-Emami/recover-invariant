@@ -63,9 +63,13 @@ def inspect_archive(path, version):
             if (not parts or parts[0] != prefix or ".." in parts or
                     member.name.startswith("/") or not (member.isfile() or member.isdir())):
                 raise ValueError("unsafe archive entry")
-            if member.name in names:
+            canonical = "/".join(parts)
+            if (member.name.rstrip("/") != canonical or "\\" in member.name
+                    or any(ord(c) < 32 or ord(c) == 127 for c in member.name)):
+                raise ValueError("noncanonical archive entry")
+            if canonical in names:
                 raise ValueError("duplicate archive entry")
-            names.add(member.name)
+            names.add(canonical)
     if not {f"{prefix}/{name}" for name in REQUIRED}.issubset(names):
         raise ValueError("incomplete source archive")
 
@@ -89,6 +93,15 @@ def build(root, target, version):
     return verify(target, version, sha)
 
 
+def unique_object(pairs):
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError("duplicate SBOM key")
+        obj[key] = value
+    return obj
+
+
 def verify(target, version, sha):
     if not COMMIT.fullmatch(sha):
         raise ValueError("expected full commit SHA")
@@ -101,7 +114,7 @@ def verify(target, version, sha):
     actual = {name: digest(archive), bom.name: digest(bom)}
     if sums.read_text(encoding="ascii") != "".join(f"{value}  {key}\n" for key, value in actual.items()):
         raise ValueError("checksum manifest mismatch")
-    if json.loads(bom.read_text(encoding="utf-8")) != sbom(version, sha, actual[name]):
+    if json.loads(bom.read_text(encoding="utf-8"), object_pairs_hook=unique_object) != sbom(version, sha, actual[name]):
         raise ValueError("SBOM profile mismatch")
     inspect_archive(archive, version)
     return {"version": version, "source_commit": sha, "sha256": actual,

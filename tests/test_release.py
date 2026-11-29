@@ -1,10 +1,11 @@
-import hashlib
+import io
+import tarfile
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from release_artifacts import archive_name, build, digest, revision, validate_version, verify
+from release_artifacts import archive_name, build, digest, inspect_archive, revision, validate_version, verify, unique_object
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -80,3 +81,24 @@ class ReleaseTests(unittest.TestCase):
             bom.symlink_to(other)
             with self.assertRaises(ValueError):
                 verify(dest, "v0.0.0", revision(ROOT))
+
+    def test_duplicate_sbom_keys_rejected(self):
+        with self.assertRaises(ValueError):
+            json.loads('{"version":1,"version":2}', object_pairs_hook=unique_object)
+
+    def test_unsafe_archive_members_rejected(self):
+        for name, kind in (("../escape", tarfile.REGTYPE),
+                           ("recover-invariant-v0.0.0/a/./b", tarfile.REGTYPE),
+                           ("recover-invariant-v0.0.0/link", tarfile.SYMTYPE)):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "test.tar.gz"
+                with tarfile.open(path, "w:gz") as archive:
+                    entry = tarfile.TarInfo(name)
+                    entry.type = kind
+                    if kind == tarfile.SYMTYPE:
+                        entry.linkname = "/outside"
+                    else:
+                        entry.size = 1
+                    archive.addfile(entry, io.BytesIO(b"x") if kind == tarfile.REGTYPE else None)
+                with self.assertRaises(ValueError):
+                    inspect_archive(path, "v0.0.0")
