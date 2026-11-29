@@ -10,6 +10,8 @@ jobs:
     name: Rootless PostgreSQL drill
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    outputs:
+      image: ${{ steps.image.outputs.ref }}
     env:
       GOTOOLCHAIN: local
       GOPROXY: off
@@ -28,15 +30,21 @@ jobs:
           go version
           uname -sm
           lscpu | grep -E '^CPU\(s\):|^Model name:' || true
-      - name: Pull exact experimentally verified image
+      - name: Resolve alternative official Alpine image
+        id: image
         shell: bash
         run: |
           set -euo pipefail
-          image=docker.io/library/postgres@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+          tag=docker.io/library/postgres:17-alpine
+          podman --remote=false pull "$tag"
+          digest="$(podman --remote=false image inspect --format '{{.Digest}}' "$tag")"
+          printf '%s\n' "$digest" | grep -Eq '^sha256:[0-9a-f]{64}$'
+          image="docker.io/library/postgres@$digest"
           podman --remote=false pull "$image"
           podman --remote=false image exists "$image"
           printf 'IMAGE=%s\n' "$image" >> "$GITHUB_ENV"
-          printf 'Pinned experiment image: %s\n' "$image"
+          printf 'ref=%s\n' "$image" >> "$GITHUB_OUTPUT"
+          printf 'Alternative experiment image: %s\n' "$image"
       - name: Execute positive and negative restores
         shell: bash
         run: |
@@ -66,6 +74,7 @@ jobs:
           test -z "$leftovers"
   image-audit:
     name: PostgreSQL image advisory scan
+    needs: restore
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -73,7 +82,7 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           scan-type: image
-          image-ref: 'docker.io/library/postgres@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7'
+          image-ref: ${{ needs.restore.outputs.image }}
           version: 'v0.70.0'
           scanners: vuln
           severity: HIGH,CRITICAL
