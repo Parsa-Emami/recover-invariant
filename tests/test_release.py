@@ -3,9 +3,10 @@ import tarfile
 import json
 import tempfile
 import unittest
+import uuid
 from pathlib import Path
 
-from release_artifacts import archive_name, build, digest, inspect_archive, revision, validate_version, verify, unique_object
+from release_artifacts import archive_name, build, digest, inspect_archive, revision, validate_version, verify, unique_object, sbom
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -102,3 +103,10 @@ class ReleaseTests(unittest.TestCase):
                     archive.addfile(entry, io.BytesIO(b"x") if kind == tarfile.REGTYPE else None)
                 with self.assertRaises(ValueError):
                     inspect_archive(path, "v0.0.0")
+
+    def test_cyclonedx_serial_is_deterministic_and_artifact_specific(self):
+        first = sbom("v0.0.0-beta.1", "a" * 40, "b" * 64)
+        second = sbom("v0.0.0-beta.1", "a" * 40, "c" * 64)
+        self.assertEqual(first, sbom("v0.0.0-beta.1", "a" * 40, "b" * 64))
+        self.assertEqual(uuid.UUID(first["serialNumber"]).version, 5)
+        self.assertNotEqual(first["serialNumber"], second["serialNumber"])
