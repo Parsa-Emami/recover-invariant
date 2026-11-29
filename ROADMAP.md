@@ -27,7 +27,7 @@ The proof of concept uses Python's standard library and runs locally on syntheti
 | R15 | Public beta | Partial | [Release rehearsal and fail-closed publication gates](docs/release-readiness.md); public beta blocked pending prior-phase acceptance and verified release evidence. |
 | R16 | Stable release | Partial | [Stable readiness, compatibility, rollback and support policy](docs/stable-release.md); publication blocked pending prior acceptance and final product verification. |
 | R17 | Community development | Partial | [Governance and contribution lifecycle](docs/community.md), [two starter tasks and independent-test invitation](https://github.com/Parsa-Emami/recover-invariant/issues); external feedback and participation pending. |
-| R18 | Continuous maintenance | Planned | Review dependencies and CI on a recurring basis. Publish changelogs and document supported versions. |
+| R18 | Continuous maintenance | Implemented | [Maintenance runbook](docs/maintenance.md), [health monitor](https://github.com/Parsa-Emami/recover-invariant/actions/workflows/r18-maintenance.yml) and [review evidence](docs/evidence/R18-maintenance-review.md). Recurring operations and product-release acceptance remain ongoing. |
 
 ## Open-source release checklist
 
@@ -40,7 +40,7 @@ The proof of concept uses Python's standard library and runs locally on syntheti
 | P0 | Unit tests | Direct engine assertions in tests/ |
 | P0 | Integration tests | CLI with synthetic fixtures; external adapters planned |
 | P0 | End-to-end tests | Process-level proof-of-concept checks; product E2E planned |
-| P0 | CI/CD | [Initial hosted CI passed](https://github.com/Parsa-Emami/recover-invariant/actions/runs/45611370775); draft-release workflow committed |
+| P0 | CI/CD | [Initial hosted CI passed](https://github.com/Parsa-Emami/recover-invariant/actions/runs/45611370775); source release rehearsal and continuous maintenance |
 | P0 | Branch protection | [Active Protect main ruleset](https://github.com/Parsa-Emami/recover-invariant/rules/28073780) and .github/rulesets/main.json |
 | P0 | Required checks | Local tests and Dependency and secret checks required on main |
 | P0 | Security policy and threat model | SECURITY.md and docs/threat-model.md; private vulnerability reporting enabled |

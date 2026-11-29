@@ -19,4 +19,6 @@ R15 provides [source artifact and attestation rehearsal](release-readiness.md), 
 
 R16 [stable readiness](stable-release.md) remains blocked; no supported stable version.
 
+R18 [maintenance monitoring and runbook](maintenance.md) cover CI health, recurring supply-chain checks and source-artifact rehearsal.
+
 R17 community infrastructure and [starter tasks](community.md) are available; no independent human acceptance is claimed.

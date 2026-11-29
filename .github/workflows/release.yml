@@ -4,11 +4,6 @@ on:
     branches: [main]
   push:
     branches: [main]
-    paths:
-      - '.github/workflows/release.yml'
-      - 'release_artifacts.py'
-      - 'scripts/release.py'
-      - 'tests/test_release.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -106,3 +101,13 @@ jobs:
             exit 1
           fi
           echo 'Tampered artifact rejected; no tag or GitHub release created'
+      - name: Upload verified source rehearsal evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: offline-source-rehearsal-${{ github.sha }}
+          path: |
+            dist/recover-invariant-v0.0.0-beta.1.tar.gz
+            dist/sbom.cdx.json
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 30

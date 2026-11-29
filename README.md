@@ -38,3 +38,4 @@ The second command deliberately exits with status 1 and reports `checksum_mismat
 - [Stable release readiness and support policy](docs/stable-release.md)
 
 - [Community and starter tasks](docs/community.md) · [Governance](GOVERNANCE.md)
+- [Continuous maintenance and CI health](docs/maintenance.md)
