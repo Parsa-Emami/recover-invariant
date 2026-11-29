@@ -8,7 +8,7 @@ from pathlib import Path
 
 from restic_adapter import fixture, SCHEMA
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parent
 
 
 def main():
@@ -20,7 +20,7 @@ def main():
                                  capture_output=True, text=True, timeout=600, check=False)
         if process.stderr:
             # Only emit traceback source line numbers and exception class, not raw input/tool output.
-            locations = re.findall(r\'File "[^"\\n]*restic_adapter\\.py", line (\\d+)\', process.stderr)
+            locations = re.findall(r'File "[^"\n]*restic_adapter\.py", line (\d+)', process.stderr)
             classes = re.findall(r"(?m)^([A-Za-z][A-Za-z0-9_]*(?:Error|Exception|Warning)):", process.stderr)
             print(json.dumps({"case": case, "exit": process.returncode, "adapter_lines": locations,
                               "error_classes": classes}), flush=True)
