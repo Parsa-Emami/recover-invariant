@@ -21,7 +21,7 @@ python3 check.py examples/finding.json
 python3 -m unittest discover -s tests -v
 ```
 
-The second command deliberately exits with status 1 and reports `checksum_mismatch`.
+The second command deliberately exits with status 1 and reports `checksum_mismatch`. For versioned JSON use `python3 check.py --output-version v1 examples/pass-v1.json`; migrate legacy fixtures with `--upgrade-fixture` (see the CLI contract).
 
 - [CLI contract and examples](docs/cli.md)
 - [Architecture](docs/architecture.md) and [threat model](docs/threat-model.md)

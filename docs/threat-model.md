@@ -12,3 +12,5 @@
 Run with synthetic data and ordinary user permissions. The prototype assumes the local fixture directory is controlled by its operator. Inputs provide observations and can omit evidence or misstate what happened; validation results do not establish provenance of input records. Real data connectors require a separate boundary review.
 
 [R11 and the release checklist](../ROADMAP.md) track acceptance beyond these controls.
+
+The R08 schema key is reserved: unknown versions and unknown v1 fields fail closed. Migration validates known fields without reading the backup; migration is not evidence of integrity. Versioned reports do not echo raw input or filesystem paths.
