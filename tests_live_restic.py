@@ -1,6 +1,7 @@
 """Live acceptance driver: run each scenario as an actual CLI process."""
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -18,6 +19,11 @@ def main():
         process = subprocess.run([sys.executable, str(ROOT / "restic_adapter.py"), "--case", case],
                                  capture_output=True, text=True, timeout=600, check=False)
         if process.stderr:
+            # Only emit traceback source line numbers and exception class, not raw input/tool output.
+            locations = re.findall(r\'File "[^"\\n]*restic_adapter\\.py", line (\\d+)\', process.stderr)
+            classes = re.findall(r"(?m)^([A-Za-z][A-Za-z0-9_]*(?:Error|Exception|Warning)):", process.stderr)
+            print(json.dumps({"case": case, "exit": process.returncode, "adapter_lines": locations,
+                              "error_classes": classes}), flush=True)
             raise RuntimeError("unexpected CLI stderr")
         result = json.loads(process.stdout)
         print(json.dumps({"exit": process.returncode, **result}, sort_keys=True), flush=True)
