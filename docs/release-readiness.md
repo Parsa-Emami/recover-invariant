@@ -8,7 +8,7 @@ Linux, Git, Python 3.11+. From a reviewed checkout:
 
     python3 -B scripts/check_dependencies.py
     python3 -B release_artifacts.py v0.0.0-beta.1
-    python3 -B release_artifacts.py v0.0.0-beta.1 --verify "$(git rev-parse HEAD)"
+    python3 -B release_artifacts.py v0.0.0-beta.1 --verify "$(git rev-parse HEAD)" --verify-source
     (cd dist && sha256sum -c SHA256SUMS)
 
 Output: a Git-tree source archive, a CycloneDX 1.6 SBOM scoped to the first-party offline source application, and a strict SHA-256 manifest. The builder accepts stable numeric versions and beta.N identifiers only for local packaging; neither authorizes publication. It refuses an existing output directory, unexpected artifact files, noncanonical or unsafe tar entries, and duplicate SBOM keys. Gzip timestamp/name normalized; exact Git revision, version and compatible Git/Python/zlib toolchain are required for byte reproducibility. SBOM includes source SHA, archive digest and a deterministic UUIDv5 serialNumber bound to that revision/version/digest; zero third-party Python runtime packages under the dependency guard. It does not inventory the host OS, interpreter, CI tools or rejected draft live adapters. Validation checks the generated project-specific profile, not full independent CycloneDX JSON Schema certification. Checksum and profile consistency alone do not authenticate the source; the attestation verifier and independently trusted SHA are needed.
@@ -32,3 +32,7 @@ PR jobs are read-only and test packaging from two checkouts. The trusted main jo
 | Stable | BLOCKED; separate R16 acceptance and release review required |
 
 Reintroduce a publishing path only through a reviewed PR after all applicable gates, actual independent evidence, explicit version/scope approval, tag and release identity protection, signed-artifact verification and compatibility/security support policy. No automatic conversion of a rehearsal to a release. See [roadmap](../ROADMAP.md), [status](status.md) and [security reporting](../SECURITY.md).
+
+See [R16 blocker register, support and rollback policy](stable-release.md). The actual R15 source-only signing evidence is recorded in [R15 review](evidence/R15-review-20261129.md).
+
+R16 adds optional exact decompressed Git archive comparison against a trusted local commit, used in CI, and bounds inspected tar member count and declared regular-file size. Local consistency alone can still be forged by recalculating hashes; use the trusted source check and cryptographic attestations. The verifier assumes a trusted local workspace; it is not an untrusted archive extraction sandbox.

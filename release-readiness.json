@@ -1,0 +1,50 @@
+{
+  "schema": "recover-invariant.readiness.v1",
+  "snapshot_commit": "dc26e105b52ded2c721787a7a24bb0ba4cede648",
+  "gates": {
+    "research": {
+      "state": "partial",
+      "reason": "R02 remaining comparisons; R03 zero interviews; R04/R05 drafts."
+    },
+    "core": {
+      "state": "blocked",
+      "reason": "R07 draft #16; last image scan 32 HIGH and 1 CRITICAL."
+    },
+    "integration": {
+      "state": "partial",
+      "reason": "R08 offline only; R10 draft #19 provenance and integration pending."
+    },
+    "security": {
+      "state": "partial",
+      "reason": "Offline hardening accepted; live image and independent review pending."
+    },
+    "performance": {
+      "state": "partial",
+      "reason": "Offline benchmark only; accepted-engine corpus pending."
+    },
+    "independent": {
+      "state": "blocked",
+      "reason": "Zero verified independent testers; minimum proposed two."
+    },
+    "documentation": {
+      "state": "partial",
+      "reason": "Offline docs complete; accepted live product docs pending."
+    },
+    "beta": {
+      "state": "blocked",
+      "reason": "No public beta or feedback evidence; repository releases list empty."
+    },
+    "release_identity": {
+      "state": "blocked",
+      "reason": "No approved stable version or protected tag policy; publishing path disabled."
+    },
+    "artifact_verification": {
+      "state": "partial",
+      "reason": "R15 source-only attestations verified on dc26e105; exact final product and full SBOM not verified."
+    },
+    "support": {
+      "state": "partial",
+      "reason": "Proposed policy and rehearsal; no supported stable release."
+    }
+  }
+}

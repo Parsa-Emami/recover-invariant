@@ -34,7 +34,7 @@ jobs:
           python3 -B release_artifacts.py v0.0.0-beta.1 --output "$work/first"
           (cd "$work/clone" && python3 -B release_artifacts.py v0.0.0-beta.1 --output "$work/second")
           diff -r "$work/first" "$work/second"
-          python3 -B release_artifacts.py v0.0.0-beta.1 --output "$work/first" --verify "$sha"
+          python3 -B release_artifacts.py v0.0.0-beta.1 --output "$work/first" --verify "$sha" --verify-source
           (cd "$work/first" && sha256sum -c SHA256SUMS)
           mkdir "$work/extracted"
           tar -xzf "$work/first/recover-invariant-v0.0.0-beta.1.tar.gz" -C "$work/extracted"
@@ -65,7 +65,7 @@ jobs:
           PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
           python3 -B scripts/check_dependencies.py
           python3 -B release_artifacts.py v0.0.0-beta.1
-          python3 -B release_artifacts.py v0.0.0-beta.1 --verify "$GITHUB_SHA"
+          python3 -B release_artifacts.py v0.0.0-beta.1 --verify "$GITHUB_SHA" --verify-source
       - name: Attest rehearsal build provenance
         id: provenance
         uses: actions/attest@59d89421af93a897026c735860bf21b6eb4f7b26

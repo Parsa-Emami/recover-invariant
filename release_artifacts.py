@@ -60,7 +60,8 @@ def sbom(version, sha, archive_digest):
 
 def inspect_archive(path, version):
     prefix = f"{NAME}-{version}"
-    names = set()
+    names = {}
+    total = 0
     with tarfile.open(path, "r:gz") as archive:
         for member in archive:
             parts = PurePosixPath(member.name).parts
@@ -73,9 +74,18 @@ def inspect_archive(path, version):
                 raise ValueError("noncanonical archive entry")
             if canonical in names:
                 raise ValueError("duplicate archive entry")
-            names.add(canonical)
-    if not {f"{prefix}/{name}" for name in REQUIRED}.issubset(names):
+            if member.mode & 0o7000 or member.size < 0:
+                raise ValueError("unsafe archive metadata")
+            total += member.size
+            if total > 64 * 1024 * 1024 or len(names) >= 10000:
+                raise ValueError("source archive exceeds inspection budget")
+            names[canonical] = member.isfile()
+    if not all(names.get(f"{prefix}/{name}") is True for name in REQUIRED):
         raise ValueError("incomplete source archive")
+    for name in names:
+        for parent in PurePosixPath(name).parents:
+            if names.get(str(parent)) is True:
+                raise ValueError("file used as archive directory")
 
 
 def build(root, target, version):
@@ -126,13 +136,29 @@ def verify(target, version, sha):
             "publication": "not_authorized"}
 
 
+def verify_source(root, target, version, sha):
+    """Compare decompressed archive bytes against a trusted local Git revision."""
+    result = verify(target, version, sha)
+    expected = git(root, "archive", "--format=tar", f"--prefix={NAME}-{version}/", sha)
+    with gzip.open(target / archive_name(version), "rb") as stream:
+        if stream.read(len(expected) + 1) != expected:
+            raise ValueError("archive differs from trusted Git source")
+    return {**result, "git_source_match": True}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("version", type=validate_version)
     parser.add_argument("--output", type=Path, default=Path("dist"))
     parser.add_argument("--verify", metavar="COMMIT")
+    parser.add_argument("--verify-source", action="store_true", help="compare archive with trusted local Git revision")
     args = parser.parse_args()
-    result = verify(args.output, args.version, args.verify) if args.verify else build(Path.cwd(), args.output, args.version)
+    if args.verify_source and not args.verify:
+        parser.error("--verify-source requires --verify COMMIT")
+    if args.verify_source:
+        result = verify_source(Path.cwd(), args.output, args.version, args.verify)
+    else:
+        result = verify(args.output, args.version, args.verify) if args.verify else build(Path.cwd(), args.output, args.version)
     print(json.dumps(result, sort_keys=True))
 
 
