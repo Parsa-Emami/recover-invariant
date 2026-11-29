@@ -17,4 +17,4 @@ labels: ""
 - [ ] I consent to sharing this sanitized public feedback.
 - [ ] No production data, credentials or personal information is included.
 
-For independent testing use the independent reproduction template. For vulnerabilities use [SECURITY.md](../../SECURITY.md) privately.
+For independent testing use the independent reproduction template. For vulnerabilities use [SECURITY.md](https://github.com/Parsa-Emami/recover-invariant/blob/main/SECURITY.md) privately.

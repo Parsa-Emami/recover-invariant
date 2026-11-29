@@ -16,4 +16,4 @@ labels: bug
 - [ ] I checked existing issues and known limitations.
 - [ ] I removed credentials, personal information and production data.
 
-Do not report vulnerabilities here. Use [private security reporting](../../SECURITY.md).
+Do not report vulnerabilities here. Use [private security reporting](https://github.com/Parsa-Emami/recover-invariant/blob/main/SECURITY.md).
