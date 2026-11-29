@@ -116,7 +116,9 @@ def compare(baseline, candidate):
         for c in report["cases"]:
             if not c["cleanup_verified"] or c["iterations"] < 20:
                 raise ValueError("insufficient evidence")
-            for key in ("median_ns", "p95_ns", "peak_rss_kib", "throughput_mib_s"):
+            if c["bytes"] != CASES[c["case"]][0] or c["warmup"] != WARMUP or not 20 <= c["iterations"] <= 100:
+                raise ValueError("unexpected workload")
+            for key in ("median_ns", "p95_ns", "peak_rss_kib", "throughput_mib_s", "cpu_ns"):
                 if not math.isfinite(c[key]) or c[key] <= 0:
                     raise ValueError("invalid metric")
     if baseline["environment"] != candidate["environment"]:
@@ -129,6 +131,8 @@ def compare(baseline, candidate):
         median = after["median_ns"] / before["median_ns"]
         p95 = after["p95_ns"] / before["p95_ns"]
         rss_delta = after["peak_rss_kib"] - before["peak_rss_kib"]
+        cpu_ratio = after["cpu_ns"] / before["cpu_ns"]
+        throughput_ratio = after["throughput_mib_s"] / before["throughput_mib_s"]
         # Absolute floors protect tiny timings from ordinary shared-runner noise.
         failures = []
         if after["median_ns"] > max(before["median_ns"] * 1.5, before["median_ns"] + 100000):
@@ -137,7 +141,12 @@ def compare(baseline, candidate):
             failures.append("p95_regression")
         if after["peak_rss_kib"] > max(before["peak_rss_kib"] * 1.5, before["peak_rss_kib"] + 8192):
             failures.append("rss_regression")
+        if after["cpu_ns"] > max(before["cpu_ns"] * 1.5, before["cpu_ns"] + 3000000):
+            failures.append("cpu_regression")
+        if after["throughput_mib_s"] < before["throughput_mib_s"] * 0.5:
+            failures.append("throughput_regression")
         results.append({"case": after["case"], "median_ratio": median, "p95_ratio": p95,
+                        "cpu_ratio": cpu_ratio, "throughput_ratio": throughput_ratio,
                         "rss_delta_kib": rss_delta, "findings": failures})
     return {"schema": "recover-invariant.benchmark-comparison.v1", "cases": results,
             "status": "regression" if any(r["findings"] for r in results) else "ok"}

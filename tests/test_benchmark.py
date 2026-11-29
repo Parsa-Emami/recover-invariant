@@ -12,7 +12,7 @@ def sample_report():
     return {"schema": SCHEMA, "environment": {"machine": "test"},
             "cases": [{"case": name, "bytes": size, "sha256": "synthetic", "iterations": 30,
                        "warmup": 5, "cleanup_verified": True, "median_ns": 1000000,
-                       "p95_ns": 2000000, "peak_rss_kib": 16000, "throughput_mib_s": 10}
+                       "p95_ns": 2000000, "peak_rss_kib": 16000, "throughput_mib_s": 10, "cpu_ns": 30000000}
                       for name, (size, _) in CASES.items()]}
 
 
@@ -87,3 +87,21 @@ class BenchmarkTests(unittest.TestCase):
         b["cases"][0]["p95_ns"] = math.inf
         with self.assertRaises(ValueError):
             compare(a, b)
+
+    def test_cpu_regression(self):
+        a = sample_report()
+        b = copy.deepcopy(a)
+        b["cases"][0]["cpu_ns"] = 60000000
+        self.assertIn("cpu_regression", compare(a, b)["cases"][0]["findings"])
+
+    def test_throughput_regression(self):
+        a = sample_report()
+        b = copy.deepcopy(a)
+        b["cases"][0]["throughput_mib_s"] = 4
+        self.assertIn("throughput_regression", compare(a, b)["cases"][0]["findings"])
+
+    def test_reject_incorrect_corpus_size(self):
+        a = sample_report()
+        a["cases"][0]["bytes"] = 1
+        with self.assertRaises(ValueError):
+            compare(a, a)
