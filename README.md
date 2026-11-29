@@ -30,3 +30,5 @@ The second command deliberately exits with status 1 and reports `checksum_mismat
 - [Published documentation](https://parsa-emami.github.io/recover-invariant/)
 
 - [Reproducible performance benchmark](docs/benchmark.md)
+
+- [Independent clean-checkout testing](docs/independent-testing.md)
