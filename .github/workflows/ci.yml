@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - run: python3 -m unittest discover -s tests -v
@@ -24,6 +24,7 @@ jobs:
           go version
           go list -deps -f '{{if not .Standard}}{{.ImportPath}}{{end}}' prototype/r07/main.go > /tmp/recover-go-deps.txt
           test -z "$(sed '/^$/d;/^command-line-arguments$/d' /tmp/recover-go-deps.txt)"
+          go vet prototype/r07/main.go prototype/r07/main_test.go
           go test -race -v prototype/r07/main.go prototype/r07/main_test.go
       - run: git show --format= --check HEAD
   supply-chain:
@@ -31,7 +32,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
           persist-credentials: false

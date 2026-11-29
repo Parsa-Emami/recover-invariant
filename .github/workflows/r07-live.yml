@@ -1,0 +1,70 @@
+name: R07 live restore evidence
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  restore:
+    name: Rootless PostgreSQL drill
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GOTOOLCHAIN: local
+      GOPROXY: off
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check unprivileged runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(id -u)" -ne 0
+          command -v podman
+          test "$(podman --remote=false info --format '{{.Host.Security.Rootless}}')" = true
+          podman --version
+          go version
+          uname -sm
+          lscpu | grep -E '^CPU\(s\):|^Model name:' || true
+      - name: Resolve official image for synthetic experiment
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Resolve the official maintained major tag once; subsequent drills use only the exact digest.
+          tag=docker.io/library/postgres:17-bookworm
+          podman --remote=false pull "$tag"
+          image="$(podman --remote=false image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$tag" | grep -E '^docker\.io/library/postgres@sha256:[0-9a-f]{64}$' | sort -u)"
+          test "$(printf '%s\n' "$image" | wc -l)" -eq 1
+          podman --remote=false image exists "$image"
+          printf 'IMAGE=%s\n' "$image" >> "$GITHUB_ENV"
+          printf 'Resolved experiment image: %s\n' "$image"
+          # Resolution is not independent image provenance/advisory acceptance.
+      - name: Execute positive and negative restores
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/recover-r07.XXXXXXXX")"
+          trap 'rm -f -- "$work/recover-drill" "$work/positive.json" "$work/corrupt.json" "$work/budget.json"; rmdir -- "$work"' EXIT
+          go build -o "$work/recover-drill" prototype/r07/main.go
+          run_case() {
+            local case_name="$1" expected="$2" rc=0
+            shift 2
+            "$work/recover-drill" --image "$IMAGE" "$@" > "$work/$case_name.json" || rc=$?
+            printf 'CASE %s exit=%s expected=%s\n' "$case_name" "$rc" "$expected"
+            cat "$work/$case_name.json"
+            test "$rc" -eq "$expected"
+            python3 scripts/verify_live_evidence.py "$case_name" "$work/$case_name.json" "$IMAGE"
+            test -z "$(podman --remote=false ps -aq --filter label=io.recover-invariant.drill)"
+          }
+          run_case positive 0
+          run_case corrupt 1 --corrupt-archive
+          run_case budget 1 --max-rpo-s 0
+      - name: Verify no drill containers remain
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          leftovers="$(podman --remote=false ps -aq --filter label=io.recover-invariant.drill)"
+          test -z "$leftovers"

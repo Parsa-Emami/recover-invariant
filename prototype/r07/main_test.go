@@ -65,7 +65,7 @@ func TestSuccessAndIsolation(t *testing.T) {
 	if len(f.starts)!=2 {t.Fatal("expected two isolated containers")}
 	for _,args:=range f.starts {
 		joined:=strings.Join(args," ")
-		for _,want:=range []string{"--pull=never","--network=none","--security-opt=no-new-privileges","--pids-limit=128","--memory=512m"} {if !strings.Contains(joined,want){t.Errorf("missing %s",want)}}
+		for _,want:=range []string{"--pull=never","--network=none","--security-opt=no-new-privileges","--pids-limit=128","--memory=512m","--image-volume=ignore"} {if !strings.Contains(joined,want){t.Errorf("missing %s",want)}}
 		for _,bad:=range []string{"--privileged","--publish","--volume","--mount","--network=host"} {if strings.Contains(joined,bad){t.Errorf("unsafe flag %s",bad)}}
 	}
 }
