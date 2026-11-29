@@ -4,6 +4,7 @@ from pathlib import Path
 
 from contracts import make_report, parse_fixture, upgrade_fixture
 from engine import evaluate
+from safe_files import FIXTURE_LIMIT, regular_file
 
 
 def unique_object(items):
@@ -20,12 +21,11 @@ def reject_constant(value):
 
 
 def read_fixture(path):
-    if not path.is_file():
-        raise ValueError("fixture must be a regular file")
-    limit = 2 * 1024 * 1024
-    with path.open("rb") as stream:
-        raw = stream.read(limit + 1)
-    if len(raw) > limit:
+    with regular_file(path) as (stream, info):
+        if info.st_size > FIXTURE_LIMIT:
+            raise ValueError("fixture exceeds size limit")
+        raw = stream.read(FIXTURE_LIMIT + 1)
+    if len(raw) > FIXTURE_LIMIT:
         raise ValueError("fixture exceeds size limit")
     return json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object,
                       parse_constant=reject_constant)
