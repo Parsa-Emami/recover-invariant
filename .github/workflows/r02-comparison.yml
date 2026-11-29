@@ -1,0 +1,23 @@
+name: R02 comparison evidence
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  file-comparison:
+    name: Restic and Borg synthetic recovery
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install distro-packaged comparison tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends restic borgbackup
+          dpkg-query -W restic borgbackup
+      - name: Execute real comparison cases
+        run: python3 scripts/r02_file_comparison.py

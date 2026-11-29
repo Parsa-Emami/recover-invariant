@@ -18,3 +18,7 @@ Record actual commands, exit codes, exact versions, and per-case results in evid
 
 ## Before / after and next gate
 Before: candidate tools listed without an experiment. After: explicit common fixture, negative scenarios, version and evidence requirements, and primary references. Review the protocol against actual tools, execute each supported workflow from a clean environment and document trade-offs before marking R02 complete. R03 can collect interview evidence independently, but final product decisions depend on results.
+
+## Executable first comparison
+
+`scripts/r02_file_comparison.py` and the dedicated R02 workflow execute real Restic and Borg backup, integrity check, restore, exact byte validation and missing-snapshot rejection three times per tool, using the same 100-row canonical export and a later event. Versions, SHA-256, monotonic restore-and-validation duration, synthetic gap, failure exit and cleanup are emitted to the run log. Distro package versions are recorded rather than claimed pinned; local repeatability requires matching those versions. This covers only the file-export layer; PostgreSQL logical restore is separately exercised by R07, while pgBackRest, Velero and interruption scenarios remain open. No successful result is claimed until logs are checked.
