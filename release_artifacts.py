@@ -6,6 +6,7 @@ import json
 import re
 import subprocess
 import tarfile
+import uuid
 from pathlib import Path, PurePosixPath
 
 NAME = "recover-invariant"
@@ -45,7 +46,10 @@ def archive_name(version):
 
 
 def sbom(version, sha, archive_digest):
+    # Stable per source revision, version and archive digest; required by the pinned attestation action.
+    serial = uuid.uuid5(uuid.NAMESPACE_URL, f"https://github.com/Parsa-Emami/recover-invariant/{sha}/{version}/{archive_digest}")
     return {"bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
+            "serialNumber": serial.urn,
             "metadata": {"component": {"type": "application", "bom-ref": NAME, "name": NAME,
                                         "version": version[1:], "licenses": [{"license": {"id": "Apache-2.0"}}],
                                         "hashes": [{"alg": "SHA-256", "content": archive_digest}],
