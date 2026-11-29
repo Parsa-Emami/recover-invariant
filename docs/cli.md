@@ -1,6 +1,6 @@
 # CLI contract
 
-Run `python3 check.py <fixture.json>` from the repository or pass the absolute path to `check.py`. Inputs are UTF-8 JSON objects up to 2 MiB. The [passing fixture](../examples/pass.json) and [finding fixture](../examples/finding.json) define the current project inputs. This is a pre-1.0 interface.
+Run `python3 check.py <fixture.json>` from the repository or pass the absolute path to `check.py`. Inputs are UTF-8 JSON objects up to 2 MiB. The [passing fixture](../examples/pass.json) and [finding fixture](../examples/finding.json) define the current project inputs. The default unversioned interface remains supported; the v1 contract is additive and separate from the planned R07 restore evidence.
 
 | Exit | JSON status | Meaning |
 | --- | --- | --- |
@@ -11,3 +11,23 @@ Run `python3 check.py <fixture.json>` from the repository or pass the absolute p
 The output contains a `findings` array. The negative fixture demonstrates `checksum_mismatch`.
 
 Run `python3 scripts/benchmark.py` for 100 measured evaluator invocations against the checked-in negative fixture after one warm-up. Results are machine-specific. See R12 before comparing performance across systems.
+
+## Version 1 checksum contract
+
+Use the explicit schema identifier `recover-invariant.checksum.fixture.v1` in input; exactly three fields are accepted: schema, backup_file (non-empty relative path without NUL), sha256 (64 lowercase hexadecimal characters). Paths are resolved relative to the fixture's parent by the existing evaluator. Unknown schema versions and unknown v1 fields fail closed; legacy fixtures without a schema retain the previous extra-field behavior. The schema key is now reserved. The 2 MiB bound, strict UTF-8, duplicate-key and non-finite rejection still apply.
+
+```sh
+python3 check.py --output-version v1 examples/pass-v1.json
+python3 check.py --output-version v1 examples/pass.json
+```
+
+Both emit `{"findings":[],"schema":"recover-invariant.checksum.report.v1","status":"ok"}` (whitespace is not a compatibility guarantee). Default output is still the original unversioned status/findings object, regardless of input version. Explicit v1 output includes its schema even for invalid fixture content. Existing exit codes 0/1/2 are unchanged. Invalid CLI arguments are argparse usage errors (stderr, exit 2, no JSON). Findings use the existing stable code strings. Neither report establishes recovery success; live restore uses a separate contract.
+
+## Upgrade
+
+```sh
+python3 check.py --upgrade-fixture examples/pass.json > examples/upgraded.json
+python3 check.py --output-version v1 examples/upgraded.json
+```
+
+Use a new file in the same directory; never redirect over the source fixture. Upgrade validates and emits canonical v1 data, does not read the backup, does not verify its checksum, and never modifies the input. Extra legacy fields must be explicitly reviewed/removed before migration (no silent data loss). Already-v1 input is idempotent; unsupported versions fail. On invalid input, upgrade emits a v1 invalid_input report and exits 2; check the exit before using its output. No network API is introduced. This contract applies only to local checksum evidence; R07 integration and product-wide compatibility remain open.

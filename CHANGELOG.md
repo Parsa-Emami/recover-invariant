@@ -4,3 +4,4 @@
 
 - Add an offline proof of concept, synthetic fixtures and tests.
 - Add repository policies and a draft-release pipeline.
+- Add opt-in v1 checksum fixtures/reports, non-mutating upgrade, and compatibility regression tests.

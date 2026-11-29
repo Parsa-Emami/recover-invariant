@@ -17,7 +17,7 @@ The proof of concept uses Python's standard library and runs locally on syntheti
 | R05 | Architecture | Draft | Review trust boundaries, isolation and failure behavior. Record decisions as ADRs. |
 | R06 | Proof of concept | Implemented | Run the local CLI against passing, failing and invalid fixtures. |
 | R07 | Core engine | Planned | Run a PostgreSQL restore inside rootless Podman with synthetic fixtures. Measure RTO, assess RPO, verify logical rows and application health, and test cleanup after failure. Add Restic only after the database drill passes. |
-| R08 | CLI / API | Partial | Version the fixture and output contracts. Add upgrade and invalid-input coverage. |
+| R08 | CLI / API | Partial | [Versioned offline checksum fixture and output contracts, upgrade and invalid-input coverage](docs/cli.md); R07 restore contract integration remains pending. |
 | R09 | Web workspace | Planned | Ship a local UI only if pilot feedback shows that it improves the evidence triage workflow. |
 | R10 | Integrations | Planned | Add a local adapter around one reference tool with reproducible fixtures and no mandatory paid credentials. |
 | R11 | Security hardening | Partial | Run input-boundary tests and security checks. Exercise pull-request protection and extend the model for live integrations. |
