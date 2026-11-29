@@ -63,12 +63,12 @@ jobs:
           python3 -B release_artifacts.py v0.0.0-beta.1 --verify "$GITHUB_SHA" --verify-source
       - name: Attest rehearsal build provenance
         id: provenance
-        uses: actions/attest@59d89421af93a897026c735860bf21b6eb4f7b26
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
           subject-path: dist/recover-invariant-v0.0.0-beta.1.tar.gz
       - name: Attest rehearsal SBOM
         id: sbom
-        uses: actions/attest@59d89421af93a897026c735860bf21b6eb4f7b26
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
           subject-path: dist/recover-invariant-v0.0.0-beta.1.tar.gz
           sbom-path: dist/sbom.cdx.json
