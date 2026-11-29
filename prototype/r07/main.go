@@ -69,10 +69,10 @@ func (e *evidence) finding(code string) {
 func (o options) valid() bool {
 	return imagePattern.MatchString(o.image) && o.maxRTO > 0 && o.maxRTO <= 180000 && o.maxRPO >= 0 && o.maxRPO <= 86400
 }
-type limitedBuffer struct { bytes.Buffer }
+type limitedBuffer struct { buffer bytes.Buffer }
 func (b *limitedBuffer) Write(p []byte) (int,error) {
-	if len(p)>maxOutput-b.Len() { return 0, errors.New("output limit exceeded") }
-	return b.Buffer.Write(p)
+	if len(p)>maxOutput-b.buffer.Len() { return 0, errors.New("output limit exceeded") }
+	return b.buffer.Write(p)
 }
 func localRunner(binary string) runner {
 	return func(ctx context.Context, input []byte, args ...string) ([]byte,int) {
@@ -97,7 +97,7 @@ func localRunner(binary string) runner {
 			if callCtx.Err()==nil && errors.As(err,&exit) { return nil,exit.ExitCode() }
 			return nil,-1
 		}
-		return out.Bytes(),0
+		return out.buffer.Bytes(),0
 	}
 }
 func sql(ctx context.Context, r runner, name, query string) ([]byte,int) {

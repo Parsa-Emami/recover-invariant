@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"io"
 	"reflect"
 	"strings"
 	"testing"
@@ -45,7 +46,7 @@ func (f *fakePodman) run(_ context.Context,input []byte,args ...string)([]byte,i
 		if args[2]=="pg_dump" { return []byte("synthetic archive"),0 }
 		query:=args[len(args)-1]
 		switch query {
-		case "SELECT 1",""+healthSQL: return []byte("1\n"),0
+		case "SELECT 1",healthSQL: return []byte("1\n"),0
 		case "SHOW server_version_num":return []byte("170005\n"),0
 		case seedSQL,laterSQL:return nil,0
 		case rowsSQL:return []byte("1|100|alpha\n2|120|beta\n"),0
@@ -85,4 +86,10 @@ func TestInvalidImageAndRootfulRuntime(t *testing.T) {
 	f.rootful=true
 	e=drill(context.Background(),f.run,testOptions(),testID)
 	if e.Status!="invalid_input" || len(f.starts)!=0 || e.CleanupVerified!=nil {t.Fatal("rootful runtime accepted")}
+}
+
+func TestBoundedOutputCannotBypassViaCopy(t *testing.T) {
+	var buffer limitedBuffer
+	_,err:=io.Copy(&buffer,strings.NewReader(strings.Repeat("x",maxOutput+1)))
+	if err==nil || buffer.buffer.Len()>maxOutput {t.Fatal("oversized output accepted")}
 }

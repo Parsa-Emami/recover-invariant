@@ -10,9 +10,12 @@ Before: Python checksum-only proof of concept. After: a separate Go orchestrator
 
 Requires an unprivileged Linux account, functioning rootless Podman with delegated resource controls, and an operator-reviewed official PostgreSQL image already present by digest. Review licenses, provenance and container advisories first; do not use unreviewed images. The tool never pulls. It accepts only the official Docker Hub image path with an exact SHA-256 digest. On the supported host supply the reviewed reference as IMAGE, then run:
 
-    go build -o /tmp/recover-drill prototype/r07/main.go
-    /tmp/recover-drill --image "$IMAGE"
-    /tmp/recover-drill --image "$IMAGE" --corrupt-archive
+    work="$(mktemp -d)"
+    go build -o "$work/recover-drill" prototype/r07/main.go
+    "$work/recover-drill" --image "$IMAGE"
+    "$work/recover-drill" --image "$IMAGE" --corrupt-archive
+    rm -- "$work/recover-drill"
+    rmdir -- "$work"
 
 Positive: exit 0, exact row match, health pass, measured RTO, 60-second synthetic data gap, verified cleanup. Negative: exit 1, restore_failed and verified cleanup; no RTO success claim. Also run a zero data-gap budget and verify exit 1; capture actual versions and the full JSON (no raw records). These are expected outcomes, not measured results. Do not infer production RPO from synthetic event timestamps. Record image manifest/version and host details. For the live acceptance gate inspect leftovers under the unique label, including interruptions; never prune unrelated resources.
 
