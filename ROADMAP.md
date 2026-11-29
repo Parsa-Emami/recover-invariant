@@ -24,7 +24,7 @@ The proof of concept uses Python's standard library and runs locally on syntheti
 | R12 | Benchmark | Partial | [Reproducible synthetic checksum suite and regression gate](docs/benchmark.md); accepted live engine corpus and independent performance validation remain pending. |
 | R13 | Independent testing | Partial | [Clean-checkout reproduction protocol](docs/independent-testing.md) and automated harness; 0 verified independent testers, accepted live-engine evidence pending. |
 | R14 | Documentation | Partial | [Installation](docs/installation.md), [architecture](docs/architecture.md), [CLI](docs/cli.md), [troubleshooting](docs/troubleshooting.md), [developer guide](docs/developer-guide.md), static Pages and automated documentation checks; accepted live-engine docs remain pending. |
-| R15 | Public beta | Planned | Publish an explicitly marked pre-stable release after reviewing CI, SBOM, signing verification and known limitations. |
+| R15 | Public beta | Partial | [Release rehearsal and fail-closed publication gates](docs/release-readiness.md); public beta blocked pending prior-phase acceptance and verified release evidence. |
 | R16 | Stable release | Planned | Close acceptance gaps, verify reproducible release artifacts and publish compatibility and maintenance policies. |
 | R17 | Community development | Planned | Triage public feedback and publish independently reproducible contribution tasks. |
 | R18 | Continuous maintenance | Planned | Review dependencies and CI on a recurring basis. Publish changelogs and document supported versions. |

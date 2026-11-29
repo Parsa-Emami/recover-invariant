@@ -9,3 +9,4 @@
 - Add a deterministic synthetic benchmark suite with latency, CPU, memory and same-runner regression comparisons.
 - Reject floating-point overflow in JSON; add clean-checkout reproduction and independent-testing protocol.
 - Publish expanded documentation and static Pages with automated link and CLI example verification.
+- Add reproducible offline source artifact and attestation rehearsal; keep public publication blocked.
