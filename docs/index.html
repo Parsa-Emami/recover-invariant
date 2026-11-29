@@ -1,15 +1,77 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RecoverInvariant documentation</title>
-<main>
-  <h1>RecoverInvariant</h1>
-  <p>Verify backup integrity and produce reproducible recovery evidence.</p>
-  <ul>
-    <li><a href="https://github.com/Parsa-Emami/recover-invariant#quickstart">Quickstart</a></li>
-    <li><a href="https://github.com/Parsa-Emami/recover-invariant/blob/main/docs/cli.md">CLI documentation</a></li>
-    <li><a href="https://github.com/Parsa-Emami/recover-invariant/blob/main/ROADMAP.md">Roadmap</a></li>
-  </ul>
-</main>
+<meta name="description" content="RecoverInvariant offline checksum verification: setup, CLI, security boundaries and reproducible testing.">
+<title>RecoverInvariant | Documentation</title>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="shell"><a class="brand" href="#content">RecoverInvariant <span> / Docs</span></a><a href="https://github.com/Parsa-Emami/recover-invariant">GitHub repository</a></header>
+<div class="shell layout">
+<nav aria-label="Documentation sections">
+<a href="#overview">Overview</a>
+<a href="#quickstart">Quickstart</a>
+<a href="#contracts">CLI contract</a>
+<a href="#architecture">Architecture</a>
+<a href="#testing">Testing &amp; performance</a>
+<a href="#security">Security</a>
+<a href="#status">Product status</a>
+<a href="#contribute">Contribute</a>
+</nav>
+<main id="content" tabindex="-1">
+<section id="overview">
+<p class="eyebrow">Open source / Local-first</p>
+<h1>Verify the evidence.<br>Know what it proves.</h1>
+<p class="lead">RecoverInvariant checks local backup integrity and produces reproducible evidence. The current main branch is an offline checksum proof of concept, not a production recovery platform.</p>
+<p class="notice"><strong>Pre-release.</strong> Live PostgreSQL and Restic integrations remain draft candidates. A passing checksum is not proof of recovery.</p>
+</section>
+<section id="quickstart">
+<h2>Quickstart</h2>
+<p>Linux, Git and Python 3.11+. No runtime packages, cloud credentials or root access.</p>
+<pre><code>git clone https://github.com/Parsa-Emami/recover-invariant.git
+cd recover-invariant
+python3 -B check.py --output-version v1 examples/pass-v1.json</code></pre>
+<p>Expected exit 0 and a versioned report with status <code>ok</code>. The negative example <code>examples/finding.json</code> exits 1 intentionally.</p>
+<a href="https://github.com/Parsa-Emami/recover-invariant/blob/main/docs/installation.md">Installation guide</a> · <a href="https://github.com/Parsa-Emami/recover-invariant/blob/main/docs/troubleshooting.md">Troubleshooting</a>
+</section>
+<section id="contracts">
+<h2>CLI contract</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">Exit</th><th scope="col">Status</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>0</td><td>ok</td><td>Expected checksum matched</td></tr><tr><td>1</td><td>findings</td><td>Evidence requires review</td></tr><tr><td>2</td><td>invalid_input</td><td>Fixture could not be evaluated</td></tr></tbody></table></div>
+<p>Legacy output remains the default; request v1 explicitly. Usage errors return 2 with stderr instead of JSON. Fixture size is limited to 2 MiB; backup size to 64 MiB.</p>
+<a href="https://github.com/Parsa-Emami/recover-invariant/blob/main/docs/cli.md">Full contract &amp; migration</a>
+</section>
+<section id="architecture">
+<h2>Architecture</h2>
+<ol class="pipeline"><li>Bounded JSON read</li><li>Versioned contract</li><li>Confined file read</li><li>SHA-256 comparison</li><li>JSON report</li></ol>
+<p>Standard-library Python, offline, no API server. Descriptor-based checks reduce path substitution risk within a trusted local directory.</p>
+<a href="https://github.com/Parsa-Emami/recover-invariant/blob/main/docs/architecture.md">Architecture and boundaries</a>
+</section>
+<section id="testing">
+<h2>Testing &amp; performance</h2>
+<pre><code>PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
+python3 -B benchmark_suite.py --iterations 30</code></pre>
+<p>For independent reproduction, start in a fresh checkout before running other commands. Benchmark numbers are synthetic warm-cache observations, not restore SLAs.</p>
+<a href="https://github.com/Parsa-Emami/recover-invariant/blob/main/docs/benchmark.md">Benchmark methodology</a> · <a href="https://github.com/Parsa-Emami/recover-invariant/blob/main/docs/independent-testing.md">Independent testing protocol</a>
+</section>
+<section id="security">
+<h2>Security boundaries</h2>
+<p>Use synthetic data and ordinary permissions. No production credentials. Local file checks are not a sandbox against hostile local accounts, mounts or hardlinks. Report vulnerabilities privately.</p>
+<a href="https://github.com/Parsa-Emami/recover-invariant/blob/main/docs/threat-model.md">Threat model</a> · <a href="https://github.com/Parsa-Emami/recover-invariant/blob/main/SECURITY.md">Security reporting</a>
+</section>
+<section id="status">
+<h2>Product status</h2>
+<div class="status-grid"><article><h3>Offline CLI</h3><p>Implemented on main</p></article><article><h3>PostgreSQL</h3><p>Draft; image advisory gate blocked</p></article><article><h3>Restic</h3><p>Draft; prior acceptance and provenance pending</p></article><article><h3>Independent testing</h3><p>External evidence pending</p></article></div>
+<a href="https://github.com/Parsa-Emami/recover-invariant/blob/main/docs/status.md">Known limitations and evidence</a> · <a href="https://github.com/Parsa-Emami/recover-invariant/blob/main/ROADMAP.md">Roadmap</a>
+</section>
+<section id="contribute">
+<h2>Contribute</h2>
+<p>Submit reproducible synthetic cases and link actual test results. Keep release gates and independent evidence explicit.</p>
+<a href="https://github.com/Parsa-Emami/recover-invariant/blob/main/docs/developer-guide.md">Developer guide</a> · <a href="https://github.com/Parsa-Emami/recover-invariant/blob/main/CONTRIBUTING.md">Contribution policy</a>
+</section>
+</main></div>
+<footer class="shell">RecoverInvariant · <a href="https://github.com/Parsa-Emami/recover-invariant/blob/main/LICENSE">Apache-2.0</a> · Documentation for the current main branch.</footer>
+</body>
 </html>
