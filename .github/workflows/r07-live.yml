@@ -35,8 +35,11 @@ jobs:
           # Resolve the official maintained major tag once; subsequent drills use only the exact digest.
           tag=docker.io/library/postgres:17-bookworm
           podman --remote=false pull "$tag"
-          image="$(podman --remote=false image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$tag" | grep -E '^docker\.io/library/postgres@sha256:[0-9a-f]{64}$' | sort -u)"
-          test "$(printf '%s\n' "$image" | wc -l)" -eq 1
+          digest="$(podman --remote=false image inspect --format '{{.Digest}}' "$tag")"
+          printf 'Platform manifest digest: %s\n' "$digest"
+          printf '%s\n' "$digest" | grep -Eq '^sha256:[0-9a-f]{64}$'
+          image="docker.io/library/postgres@$digest"
+          podman --remote=false pull "$image"
           podman --remote=false image exists "$image"
           printf 'IMAGE=%s\n' "$image" >> "$GITHUB_ENV"
           printf 'Resolved experiment image: %s\n' "$image"
