@@ -11,16 +11,16 @@ The proof of concept uses Python's standard library and runs locally on syntheti
 | Phase | Deliverable | State | Acceptance evidence |
 | --- | --- | --- | --- |
 | R01 | Problem research | Documented | [Desk research, candidate users, baseline workflow and evidence requirements](docs/research/R01-problem-research.md). User hypotheses remain subject to R03. |
-| R02 | Competitive analysis | Planned | Compare one reproducible workflow across the reference tools. Record versions and trade-offs. |
+| R02 | Competitive analysis | Partial | [Six real Restic/Borg comparisons passed](https://github.com/Parsa-Emami/recover-invariant/actions/runs/46250068309/job/141306081528); pgBackRest, Velero and remaining negative cases pending. |
 | R03 | User discovery | Planned | Interview three candidate users and validate the proposed workflow and evidence format. |
 | R04 | Product specification | Draft | Define the MVP input, output, acceptance fixtures, compatibility and exit behavior. |
 | R05 | Architecture | Draft | Review trust boundaries, isolation and failure behavior. Record decisions as ADRs. |
 | R06 | Proof of concept | Implemented | Run the local CLI against passing, failing and invalid fixtures. |
-| R07 | Core engine | Planned | Run a PostgreSQL restore inside rootless Podman with synthetic fixtures. Measure RTO, assess RPO, verify logical rows and application health, and test cleanup after failure. Add Restic only after the database drill passes. |
-| R08 | CLI / API | Partial | Version the fixture and output contracts. Add upgrade and invalid-input coverage. |
+| R07 | Core engine | Partial | [Live PostgreSQL restore evidence](docs/evidence/R07-live-20261129.md); [draft PR #16](https://github.com/Parsa-Emami/recover-invariant/pull/16) remains blocked by image advisory gate and prior-phase acceptance. Add Restic to the accepted core only after the database gate passes. |
+| R08 | CLI / API | Partial | [Versioned offline checksum fixture and output contracts, upgrade and invalid-input coverage](docs/cli.md); R07 restore contract integration remains pending. |
 | R09 | Web workspace | Planned | Ship a local UI only if pilot feedback shows that it improves the evidence triage workflow. |
-| R10 | Integrations | Planned | Add a local adapter around one reference tool with reproducible fixtures and no mandatory paid credentials. |
-| R11 | Security hardening | Partial | Run input-boundary tests and security checks. Exercise pull-request protection and extend the model for live integrations. |
+| R10 | Integrations | Partial | [Draft Restic adapter PR #19](https://github.com/Parsa-Emami/recover-invariant/pull/19), synthetic-only local experiment; [status and evidence](docs/evidence/R10-status-20261129.md). Product integration and acceptance pending R07. |
+| R11 | Security hardening | Partial | [Offline descriptor hardening, mutation tests and live threat review](docs/evidence/R11-offline-hardening.md); live image/package advisory and independent acceptance gates remain open. |
 | R12 | Benchmark | Partial | Run the included microbenchmark as a baseline. Add a representative corpus and report median, p95 and machine configuration. |
 | R13 | Independent testing | Planned | Have external users repeat the demo and confirm failure evidence from a clean checkout. |
 | R14 | Documentation | Partial | Publish setup, architecture, troubleshooting and versioned CLI documentation. Extend product documentation as R07 integrations land. |
