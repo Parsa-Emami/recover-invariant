@@ -10,7 +10,7 @@ The proof of concept uses Python's standard library and runs locally on syntheti
 
 | Phase | Deliverable | State | Acceptance evidence |
 | --- | --- | --- | --- |
-| R01 | Problem research | Draft | Document baseline workarounds, candidate users and the evidence they need. |
+| R01 | Problem research | Documented | [Desk research, candidate users, baseline workflow and evidence requirements](docs/research/R01-problem-research.md). User hypotheses remain subject to R03. |
 | R02 | Competitive analysis | Planned | Compare one reproducible workflow across the reference tools. Record versions and trade-offs. |
 | R03 | User discovery | Planned | Interview three candidate users and validate the proposed workflow and evidence format. |
 | R04 | Product specification | Draft | Define the MVP input, output, acceptance fixtures, compatibility and exit behavior. |
