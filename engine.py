@@ -10,7 +10,9 @@ def evaluate(data, fixture_path):
         raise ValueError("expected a relative file and a lowercase SHA-256 digest")
     root = fixture_path.resolve().parent
     try:
-        candidate = (root / supplied).resolve()
+        candidate = (root / supplied).resolve(strict=True)
+    except (FileNotFoundError, NotADirectoryError):
+        return [{"code": "backup_missing_or_outside_fixture_directory"}]
     except RuntimeError:
         # Python 3.11/3.12 can raise RuntimeError for a symlink loop.
         raise ValueError("unresolvable backup path") from None
