@@ -153,3 +153,19 @@ class AdapterTests(unittest.TestCase):
             self.assertTrue(damage_owned_pack(root))
             self.assertEqual(pack.read_bytes(), b"`bc")
             self.assertEqual(pack.stat().st_mode & 0o777, 0o400)
+
+    def test_interrupt_cleans_private_repository(self):
+        def interrupt(*args):
+            raise KeyboardInterrupt
+        result = drill("positive", "/trusted/restic", interrupt, lambda *args: "0.16.4")
+        self.assertEqual(result["findings"], ["interrupted"])
+        self.assertTrue(result["cleanup_verified"])
+
+    def test_tool_environment_never_inherits_backend_secrets(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {
+            "RESTIC_PASSWORD_FILE": "/not-used", "SSH_AUTH_SOCK": "/not-used",
+            "AZURE_ACCOUNT_KEY": "test", "GOOGLE_APPLICATION_CREDENTIALS": "/not-used"
+        }):
+            env = environment(Path(directory))
+            for key in ("RESTIC_PASSWORD_FILE", "SSH_AUTH_SOCK", "AZURE_ACCOUNT_KEY", "GOOGLE_APPLICATION_CREDENTIALS"):
+                self.assertNotIn(key, env)

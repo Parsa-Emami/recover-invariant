@@ -5,6 +5,7 @@ import json
 import os
 import re
 import secrets
+import signal
 import shutil
 import stat
 import subprocess
@@ -195,6 +196,8 @@ def drill(case, binary=None, run=invoke, version=tool_version, max_gap_s=None):
         exercise(binary, root, case, result, run, version)
     except subprocess.TimeoutExpired:
         fail(result, "tool_timeout")
+    except KeyboardInterrupt:
+        fail(result, "interrupted")
     except (OSError, ValueError):
         fail(result, "local_execution_failed")
     finally:
@@ -209,12 +212,20 @@ def drill(case, binary=None, run=invoke, version=tool_version, max_gap_s=None):
     return result
 
 
+def interrupted(signum, frame):
+    raise KeyboardInterrupt
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--case", choices=CASE_NAMES, default="positive")
     parser.add_argument("--max-gap-s", type=int, help="synthetic data gap budget; default 60, budget case 0")
     args = parser.parse_args()
-    result = drill(args.case, max_gap_s=args.max_gap_s)
+    previous = signal.signal(signal.SIGTERM, interrupted)
+    try:
+        result = drill(args.case, max_gap_s=args.max_gap_s)
+    finally:
+        signal.signal(signal.SIGTERM, previous)
     print(json.dumps(result, sort_keys=True))
     return {"ok": 0, "findings": 1, "invalid_input": 2}[result["status"]]
 

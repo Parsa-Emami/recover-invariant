@@ -24,3 +24,30 @@ jobs:
           test "$(id -u)" -ne 0
       - name: Run four real synthetic scenarios
         run: python3 -m tests_live_restic
+  advisory:
+    name: Restic executable advisory scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Install and inventory distro Restic
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends restic
+          dpkg-query -W restic
+          restic version
+          mkdir -m 700 "$RUNNER_TEMP/restic-audit"
+          cp -- "$(command -v restic)" "$RUNNER_TEMP/restic-audit/restic"
+          sha256sum "$RUNNER_TEMP/restic-audit/restic"
+      - name: Scan exact local executable
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          scan-type: fs
+          scan-ref: ${{ runner.temp }}/restic-audit
+          version: 'v0.70.0'
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: 'false'
+          exit-code: '1'
+          cache: 'false'
+          format: table
+          timeout: '10m'

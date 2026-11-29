@@ -20,3 +20,7 @@ Before: R02 comparison script demonstrated file backup tools in a separate draft
 Second review: compare observed synthetic gap against a bounded explicit budget (rather than a hard-coded scenario result), fail closed on directory traversal errors, and verify report schema/status/budget in the live driver. Added two regression tests. The tool's version output is trusted local executable output, not untrusted repository content.
 
 First corrected live run (dad13eba) measured positive recovery at 716 ms and passed missing-snapshot rejection; corruption fixture setup failed with local_execution_failed. Restic-created packs can be read-only, so the next change makes only an owned synthetic pack temporarily owner-writable and restores its original mode before the integrity check. Re-run required; do not claim success for the earlier corrupt case.
+
+## R11 follow-up
+
+Add a cooperative SIGTERM/KeyboardInterrupt path that records interruption and attempts cleanup, plus regression tests for interrupted execution and additional ambient credential selectors. Hard kill and host failure cannot guarantee cleanup. A read-only advisory job installs the same distro package class, logs version and executable digest and scans its Go binary with Trivy v0.70.0 (HIGH/CRITICAL including unfixed findings, no exceptions). Package version can differ across jobs; exact matching and complete OS/dependency review remain acceptance prerequisites. Scanner failure is not a clean result. No R10 acceptance claimed.
