@@ -28,22 +28,15 @@ jobs:
           go version
           uname -sm
           lscpu | grep -E '^CPU\(s\):|^Model name:' || true
-      - name: Resolve official image for synthetic experiment
+      - name: Pull exact experimentally verified image
         shell: bash
         run: |
           set -euo pipefail
-          # Resolve the official maintained major tag once; subsequent drills use only the exact digest.
-          tag=docker.io/library/postgres:17-bookworm
-          podman --remote=false pull "$tag"
-          digest="$(podman --remote=false image inspect --format '{{.Digest}}' "$tag")"
-          printf 'Platform manifest digest: %s\n' "$digest"
-          printf '%s\n' "$digest" | grep -Eq '^sha256:[0-9a-f]{64}$'
-          image="docker.io/library/postgres@$digest"
+          image=docker.io/library/postgres@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
           podman --remote=false pull "$image"
           podman --remote=false image exists "$image"
           printf 'IMAGE=%s\n' "$image" >> "$GITHUB_ENV"
-          printf 'Resolved experiment image: %s\n' "$image"
-          # Resolution is not independent image provenance/advisory acceptance.
+          printf 'Pinned experiment image: %s\n' "$image"
       - name: Execute positive and negative restores
         shell: bash
         run: |
@@ -71,3 +64,21 @@ jobs:
           set -euo pipefail
           leftovers="$(podman --remote=false ps -aq --filter label=io.recover-invariant.drill)"
           test -z "$leftovers"
+  image-audit:
+    name: PostgreSQL image advisory scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Scan exact experiment digest
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          scan-type: image
+          image-ref: 'docker.io/library/postgres@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7'
+          version: 'v0.70.0'
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: 'false'
+          exit-code: '1'
+          cache: 'false'
+          format: table
+          timeout: '10m'
