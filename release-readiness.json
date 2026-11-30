@@ -1,22 +1,22 @@
 {
   "schema": "recover-invariant.readiness.v1",
-  "snapshot_commit": "dc26e105b52ded2c721787a7a24bb0ba4cede648",
+  "snapshot_commit": "67fc50d94993e0d946f664baba87a7b25e26f285",
   "gates": {
     "research": {
       "state": "partial",
       "reason": "R02 remaining comparisons; R03 zero interviews; R04/R05 drafts."
     },
     "core": {
-      "state": "blocked",
-      "reason": "R07 draft #16; last image scan 32 HIGH and 1 CRITICAL."
+      "state": "partial",
+      "reason": "PR #16 patched image passed exact-image scanning and four rootless synthetic cases at 819a2ad; product acceptance and merge are pending."
     },
     "integration": {
       "state": "partial",
-      "reason": "R08 offline only; R10 draft #19 provenance and integration pending."
+      "reason": "R08 offline only; the signed Restic executable in draft #19 passed synthetic tests and a binary scan; product integration remains pending."
     },
     "security": {
       "state": "partial",
-      "reason": "Offline hardening accepted; live image and independent review pending."
+      "reason": "Offline hardening and the R07 candidate image scan passed; live product and independent security acceptance remain open."
     },
     "performance": {
       "state": "partial",
@@ -40,7 +40,7 @@
     },
     "artifact_verification": {
       "state": "partial",
-      "reason": "R15 source-only attestations verified on dc26e105; exact final product and full SBOM not verified."
+      "reason": "Exact R18 offline source attestations verified on 67fc50d; final product artifact and full SBOM remain open."
     },
     "support": {
       "state": "partial",

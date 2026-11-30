@@ -16,7 +16,7 @@ The proof of concept uses Python's standard library and runs locally on syntheti
 | R04 | Product specification | Draft | Define the MVP input, output, acceptance fixtures, compatibility and exit behavior. |
 | R05 | Architecture | Draft | Review trust boundaries, isolation and failure behavior. Record decisions as ADRs. |
 | R06 | Proof of concept | Implemented | Run the local CLI against passing, failing and invalid fixtures. |
-| R07 | Core engine | Partial | [Live PostgreSQL restore evidence](docs/evidence/R07-live-20261129.md); [draft PR #16](https://github.com/Parsa-Emami/recover-invariant/pull/16) remains blocked by image advisory gate and prior-phase acceptance. Add Restic to the accepted core only after the database gate passes. |
+| R07 | Core engine | Partial | [Patched PostgreSQL image and live restore evidence](docs/evidence/stable-readiness-20261130.md). [Draft PR #16](https://github.com/Parsa-Emami/recover-invariant/pull/16) passed candidate image and rootless synthetic checks. Product acceptance remains open. |
 | R08 | CLI / API | Partial | [Versioned offline checksum fixture and output contracts, upgrade and invalid-input coverage](docs/cli.md); R07 restore contract integration remains pending. |
 | R09 | Web workspace | Planned | Ship a local UI only if pilot feedback shows that it improves the evidence triage workflow. |
 | R10 | Integrations | Partial | [Draft Restic adapter PR #19](https://github.com/Parsa-Emami/recover-invariant/pull/19), synthetic-only local experiment; [status and evidence](docs/evidence/R10-status-20261129.md). Product integration and acceptance pending R07. |

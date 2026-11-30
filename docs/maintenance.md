@@ -33,8 +33,8 @@ Review the [roadmap](../ROADMAP.md) and [release blocker register](../release-re
 
 | Work | Tracking | Evidence to close |
 | --- | --- | --- |
-| PostgreSQL image and core engine | [Draft #16](https://github.com/Parsa-Emami/recover-invariant/pull/16) | Scan an exact reviewed image digest with full coverage and passing advisory policy, then rerun the synthetic restore cases and finish core acceptance. |
-| Restic integration and provenance | [Draft #19](https://github.com/Parsa-Emami/recover-invariant/pull/19) | Verify executable provenance, candidate platform and upstream dependencies, and attach live integration evidence after R07. |
+| PostgreSQL image and core engine | [Draft #16](https://github.com/Parsa-Emami/recover-invariant/pull/16) | Review the [passing patched candidate](evidence/stable-readiness-20261130.md), verify distribution provenance and licenses, and finish core acceptance. |
+| Restic integration and provenance | [Draft #19](https://github.com/Parsa-Emami/recover-invariant/pull/19) | Review candidate platform and upstream dependencies, and attach product integration evidence after R07. The upstream binary signature has been verified. |
 | Independent human validation | [Issue #31](https://github.com/Parsa-Emami/recover-invariant/issues/31) | Verify sanitized and consented results using the [independent testing protocol](independent-testing.md). |
 | Release identity and support | [Stable readiness](stable-release.md) | Complete product acceptance, approve tag protection and exact version, verify final SBOM and signed artifacts, and document supported versions and rollback. |
 

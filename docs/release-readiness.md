@@ -22,8 +22,8 @@ PR jobs are read-only and test packaging from two checkouts. The trusted main jo
 | Gate | Current evidence / status |
 | --- | --- |
 | R02–R05 research/spec/architecture | Incomplete; real comparisons and interviews pending |
-| R07 accepted engine and image advisory | Blocked: last image scan 32 HIGH / 1 CRITICAL |
-| R08/R10/R11 product contracts/integration/security | Partial; Restic candidate passed binary scan but provenance and dependencies remain open |
+| R07 accepted engine and image advisory | [Patched candidate passed the advisory and rootless restore checks](evidence/stable-readiness-20261130.md); product acceptance remains open |
+| R08/R10/R11 product contracts/integration/security | Partial; upstream Restic executable signature and binary scan verified, with product integration and platform review pending |
 | R12 performance | Offline synthetic only |
 | R13 independent acceptance | 0 verified independent testers |
 | R14 documentation | Offline scope ready; accepted live-engine guides pending |
