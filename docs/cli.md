@@ -10,11 +10,11 @@ Run `python3 check.py <fixture.json>` from the repository or pass the absolute p
 
 The output contains a `findings` array. The negative fixture demonstrates `checksum_mismatch`.
 
-Run `python3 scripts/benchmark.py` for 100 measured evaluator invocations against the checked-in negative fixture after one warm-up. Results are machine-specific. See R12 before comparing performance across systems.
+Run `python3 -B benchmark_suite.py --iterations 30` for the current four-workload suite. The older microbenchmark remains available. See [benchmark methodology](benchmark.md); results are machine-specific.
 
 ## Version 1 checksum contract
 
-Use the explicit schema identifier `recover-invariant.checksum.fixture.v1` in input; exactly three fields are accepted: schema, backup_file (non-empty relative path without NUL), sha256 (64 lowercase hexadecimal characters). Paths are resolved relative to the fixture's parent by the existing evaluator. Unknown schema versions and unknown v1 fields fail closed; legacy fixtures without a schema retain the previous extra-field behavior. The schema key is now reserved. The 2 MiB bound, strict UTF-8, duplicate-key and non-finite rejection still apply.
+Use the explicit schema identifier `recover-invariant.checksum.fixture.v1` in input; exactly three fields are accepted: schema, backup_file (non-empty relative path without NUL), sha256 (64 lowercase hexadecimal characters). Paths are resolved relative to the fixture's parent by the existing evaluator. Unknown schema versions and unknown v1 fields fail closed; legacy fixtures without a schema retain the previous extra-field behavior. The schema key is now reserved. The 2 MiB bound, strict UTF-8, duplicate-key and non-finite rejection (including exponent overflow) still apply.
 
 ```sh
 python3 check.py --output-version v1 examples/pass-v1.json
@@ -35,3 +35,5 @@ Use a new file in the same directory; never redirect over the source fixture. Up
 ## R11 local read boundary
 
 The hardened offline CLI requires POSIX descriptor-relative open, O_NOFOLLOW and O_NONBLOCK (tested on Linux). Fixture symlinks and special files are rejected; backup paths may resolve to a regular file within the trusted fixture directory, but descriptor traversal never follows substituted symlinks. Backups larger than 64 MiB are rejected in this synthetic prototype; fixtures remain limited to 2 MiB. A detected file change during reading is invalid_input. Use ordinary user permissions and a trusted, non-concurrently-mutated fixture directory; this is not a sandbox against a hostile local account or mount changes. These are intentional security restrictions on the pre-1.0 interface.
+
+See [installation](installation.md) and [troubleshooting](troubleshooting.md) for environment requirements and failure diagnosis.

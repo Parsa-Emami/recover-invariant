@@ -1,0 +1,42 @@
+name: R13 clean checkout reproduction
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reproduction:
+    name: Clean checkout and archive smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Reproduce from a new local clone
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/recover-r13.XXXXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          sha="$(git rev-parse HEAD)"
+          git clone --no-local --no-checkout -- "$GITHUB_WORKSPACE" "$work/checkout"
+          git -C "$work/checkout" checkout --detach "$sha"
+          cd "$work/checkout"
+          test "$(git rev-parse HEAD)" = "$sha"
+          python3 -B reproduce.py
+          test -z "$(git status --porcelain --untracked-files=all --ignored)"
+          # Build locally only: no tag, publishing, token or attestation.
+          python3 -B scripts/release.py v0.0.0
+          (cd dist && sha256sum -c SHA256SUMS)
+          mkdir "$work/archive"
+          tar -xzf dist/recover-invariant-v0.0.0.tar.gz -C "$work/archive"
+          cd "$work/archive/recover-invariant-v0.0.0"
+          python3 -B check.py --output-version v1 examples/pass-v1.json
+          rc=0
+          python3 -B check.py --output-version v1 examples/finding.json || rc=$?
+          test "$rc" -eq 1
+          echo 'Local archive smoke passed; no release published'

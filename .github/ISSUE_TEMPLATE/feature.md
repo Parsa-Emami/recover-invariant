@@ -5,8 +5,13 @@ title: ""
 labels: enhancement
 ---
 
-## User problem
+## Actual user problem and current workflow
 
 ## Proposed outcome and acceptance evidence
 
-## Dependencies, licensing and local operation
+## Alternatives and non-goals
+
+## Dependencies, licensing, privacy and local operation
+
+- [ ] I checked the roadmap and existing issues.
+- [ ] No production data or private information is included.

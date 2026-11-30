@@ -1,44 +1,113 @@
-name: Draft release
+name: R15 release rehearsal
 on:
+  pull_request:
+    branches: [main]
   push:
-    tags: ['v*']
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  release:
-    if: github.event.repository.private == false
+  rehearsal:
+    name: Reproducible release rehearsal
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Build twice and verify source artifacts
+        run: |
+          set -euo pipefail
+          sha="$(git rev-parse HEAD)"
+          work="$(mktemp -d "$RUNNER_TEMP/recover-r15.XXXXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          git clone --no-local --no-checkout -- "$GITHUB_WORKSPACE" "$work/clone"
+          git -C "$work/clone" checkout --detach "$sha"
+          python3 -B scripts/check_dependencies.py
+          python3 -B release_artifacts.py v0.0.0-beta.1 --output "$work/first"
+          (cd "$work/clone" && python3 -B release_artifacts.py v0.0.0-beta.1 --output "$work/second")
+          diff -r "$work/first" "$work/second"
+          python3 -B release_artifacts.py v0.0.0-beta.1 --output "$work/first" --verify "$sha" --verify-source
+          (cd "$work/first" && sha256sum -c SHA256SUMS)
+          mkdir "$work/extracted"
+          tar -xzf "$work/first/recover-invariant-v0.0.0-beta.1.tar.gz" -C "$work/extracted"
+          cd "$work/extracted/recover-invariant-v0.0.0-beta.1"
+          python3 -B check.py --output-version v1 examples/pass-v1.json
+          rc=0
+          python3 -B check.py --output-version v1 examples/finding.json || rc=$?
+          test "$rc" -eq 1
+          echo 'Byte-identical source artifacts and archive smoke verified; publication disabled'
+  attest:
+    name: Trusted main attestation rehearsal
+    if: github.repository == 'Parsa-Emami/recover-invariant' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: rehearsal
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
-      contents: write
+      contents: read
       attestations: write
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          fetch-depth: 0
           persist-credentials: false
-      - name: Verify release source
+      - name: Build and verify trusted main source
         run: |
-          git merge-base --is-ancestor HEAD refs/remotes/origin/main
-          python3 -m unittest discover -s tests -v
-          python3 scripts/check_dependencies.py
-      - name: Build archive and SBOM
-        id: build
-        env:
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: python3 scripts/release.py "$RELEASE_TAG"
-      - name: Attest build provenance
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
+          python3 -B scripts/check_dependencies.py
+          python3 -B release_artifacts.py v0.0.0-beta.1
+          python3 -B release_artifacts.py v0.0.0-beta.1 --verify "$GITHUB_SHA" --verify-source
+      - name: Attest rehearsal build provenance
+        id: provenance
         uses: actions/attest@59d89421af93a897026c735860bf21b6eb4f7b26
         with:
-          subject-path: ${{ steps.build.outputs.archive }}
-      - name: Attest SBOM
+          subject-path: dist/recover-invariant-v0.0.0-beta.1.tar.gz
+      - name: Attest rehearsal SBOM
+        id: sbom
         uses: actions/attest@59d89421af93a897026c735860bf21b6eb4f7b26
         with:
-          subject-path: ${{ steps.build.outputs.archive }}
+          subject-path: dist/recover-invariant-v0.0.0-beta.1.tar.gz
           sbom-path: dist/sbom.cdx.json
-      - name: Create draft release
+      - name: Cryptographically verify provenance and SBOM
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: gh release create "$RELEASE_TAG" --verify-tag --draft --generate-notes --title "$RELEASE_TAG" dist/*.tar.gz dist/SHA256SUMS dist/sbom.cdx.json
+          PROVENANCE_BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+          SBOM_BUNDLE: ${{ steps.sbom.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          artifact=dist/recover-invariant-v0.0.0-beta.1.tar.gz
+          gh --version
+          flags=(--repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" --source-ref refs/heads/main --source-digest "$GITHUB_SHA" --deny-self-hosted-runners)
+          gh attestation verify "$artifact" "${flags[@]}" --bundle "$PROVENANCE_BUNDLE" --predicate-type https://slsa.dev/provenance/v1
+          gh attestation verify "$artifact" "${flags[@]}" --bundle "$SBOM_BUNDLE" --predicate-type https://cyclonedx.org/bom --format json > "$RUNNER_TEMP/verified-sbom.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          verified = json.loads((Path(os.environ["RUNNER_TEMP"]) / "verified-sbom.json").read_text())
+          expected = json.loads(Path("dist/sbom.cdx.json").read_text())
+          if not any(v["verificationResult"]["statement"]["predicate"] == expected for v in verified):
+              raise SystemExit("signed SBOM differs from local SBOM")
+          print("Verified signed CycloneDX predicate matches local SBOM")
+          PY
+          # Tampering must fail verification against the same genuine bundle.
+          cp "$artifact" "$RUNNER_TEMP/tampered.tar.gz"
+          printf x >> "$RUNNER_TEMP/tampered.tar.gz"
+          if gh attestation verify "$RUNNER_TEMP/tampered.tar.gz" "${flags[@]}" --bundle "$PROVENANCE_BUNDLE" --predicate-type https://slsa.dev/provenance/v1; then
+            echo 'Tampered artifact was accepted' >&2
+            exit 1
+          fi
+          echo 'Tampered artifact rejected; no tag or GitHub release created'
+      - name: Upload verified source rehearsal evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: offline-source-rehearsal-${{ github.sha }}
+          path: |
+            dist/recover-invariant-v0.0.0-beta.1.tar.gz
+            dist/sbom.cdx.json
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 30

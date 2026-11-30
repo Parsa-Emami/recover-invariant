@@ -14,18 +14,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Install pinned official Restic release candidate
+      - name: Verify and install official Restic binary
         run: |
           set -euo pipefail
-          mkdir -m 700 "$RUNNER_TEMP/restic-audit"
-          curl --proto '=https' --tlsv1.2 --fail --location --silent --show-error --max-time 120 \
-            https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_linux_amd64.bz2 \
-            -o "$RUNNER_TEMP/restic-audit/restic.bz2"
-          printf '%s  %s\n' '0ccd9fa7885074a24603b051e01bf9bd8b5e45d6a1791e9d9887e9e9372107f7' "$RUNNER_TEMP/restic-audit/restic.bz2" | sha256sum -c -
-          bzip2 -dc "$RUNNER_TEMP/restic-audit/restic.bz2" > "$RUNNER_TEMP/restic-audit/restic"
-          rm -- "$RUNNER_TEMP/restic-audit/restic.bz2"
-          chmod 500 "$RUNNER_TEMP/restic-audit/restic"
-          sha256sum "$RUNNER_TEMP/restic-audit/restic"
+          bash scripts/fetch_r10_restic.sh "$RUNNER_TEMP/restic-audit"
           "$RUNNER_TEMP/restic-audit/restic" version
           printf '%s\n' "$RUNNER_TEMP/restic-audit" >> "$GITHUB_PATH"
           test "$(id -u)" -ne 0
@@ -36,21 +28,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - name: Install pinned official Restic release candidate
-        run: |
-          set -euo pipefail
-          mkdir -m 700 "$RUNNER_TEMP/restic-audit"
-          curl --proto '=https' --tlsv1.2 --fail --location --silent --show-error --max-time 120 \
-            https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_linux_amd64.bz2 \
-            -o "$RUNNER_TEMP/restic-audit/restic.bz2"
-          printf '%s  %s\n' '0ccd9fa7885074a24603b051e01bf9bd8b5e45d6a1791e9d9887e9e9372107f7' "$RUNNER_TEMP/restic-audit/restic.bz2" | sha256sum -c -
-          bzip2 -dc "$RUNNER_TEMP/restic-audit/restic.bz2" > "$RUNNER_TEMP/restic-audit/restic"
-          rm -- "$RUNNER_TEMP/restic-audit/restic.bz2"
-          chmod 500 "$RUNNER_TEMP/restic-audit/restic"
-          sha256sum "$RUNNER_TEMP/restic-audit/restic"
-          "$RUNNER_TEMP/restic-audit/restic" version
-          printf '%s\n' "$RUNNER_TEMP/restic-audit" >> "$GITHUB_PATH"
-          test "$(id -u)" -ne 0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify and install official Restic binary for scanning
+        run: bash scripts/fetch_r10_restic.sh "$RUNNER_TEMP/restic-audit"
       - name: Scan exact local executable
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
