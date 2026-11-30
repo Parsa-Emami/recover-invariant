@@ -187,6 +187,12 @@ func drill(ctx context.Context,r runner,o options,id string) (e evidence) {
 			e.CleanupVerified=ptr(cleanup(r,names,id))
 			if !*e.CleanupVerified { e.finding("cleanup_not_verified") }
 		}
+		switch ctx.Err() {
+		case context.Canceled:
+			e.finding("interrupted")
+		case context.DeadlineExceeded:
+			e.finding("deadline_exceeded")
+		}
 	}()
 	for _,name:=range []string{source,target} {
 		if _,code=r(ctx,nil,"container","exists",name);code!=1 {

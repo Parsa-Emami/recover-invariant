@@ -52,6 +52,7 @@ jobs:
           run_case positive 0
           run_case corrupt 1 --corrupt-archive
           run_case budget 1 --max-rpo-s 0
+          python3 -B scripts/check_r07_interruption.py "$WORK" "$image"
       - name: Verify no drill containers remain
         if: always()
         run: |
