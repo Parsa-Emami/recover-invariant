@@ -1,0 +1,11 @@
+FROM docker.io/library/postgres@sha256:e80acae3f1109e8e4533618b594918936f2858c63afc7204c4773148a673add8
+
+LABEL io.recover-invariant.r07.variant="postgres17-alpine3.24-remediation"
+
+COPY gosu /usr/local/bin/gosu
+COPY libxml2.apk /tmp/r07-libxml2.apk
+RUN set -eux; \
+    chmod 0755 /usr/local/bin/gosu; \
+    apk add --no-network --no-cache --upgrade /tmp/r07-libxml2.apk; \
+    rm /tmp/r07-libxml2.apk; \
+    gosu nobody true

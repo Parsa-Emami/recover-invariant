@@ -80,3 +80,9 @@ class BoundaryTests(unittest.TestCase):
     def test_directory_fixture(self):
         self.fixture.mkdir()
         self.assert_invalid()
+
+    def test_nonfinite_exponent(self):
+        for number in ("1e999", "-1e999"):
+            with self.subTest(number=number):
+                self.fixture.write_text(json.dumps(self.data)[:-1] + ', "extra": ' + number + "}")
+                self.assert_invalid()

@@ -19,11 +19,16 @@ type fakePodman struct {
 	failCleanup bool
 	restored bool
 	starts [][]string
+	imageMetadata string
 }
 func (f *fakePodman) run(_ context.Context,input []byte,args ...string)([]byte,int) {
 	switch args[0] {
 	case "info": if f.rootful { return []byte("false"),0 };return []byte("true"),0
-	case "image": return nil,0
+	case "image":
+		if args[1] == "inspect" {
+			return []byte(f.imageMetadata), 0
+		}
+		return nil,0
 	case "--version": return []byte("podman version 5.0.0"),0
 	case "container":
 		switch args[1] {
@@ -88,6 +93,27 @@ func TestInvalidImageAndRootfulRuntime(t *testing.T) {
 	if e.Status!="invalid_input" || len(f.starts)!=0 || e.CleanupVerified!=nil {t.Fatal("rootful runtime accepted")}
 }
 
+func TestLocalImageIdentityAndVariant(t *testing.T) {
+	o := testOptions()
+	o.image = strings.Repeat("a", 64)
+	for _, metadata := range []string{
+		"sha256:" + strings.Repeat("b", 64) + " " + imageVariant,
+		"sha256:" + o.image + " unreviewed",
+	} {
+		f := fresh()
+		f.imageMetadata = metadata
+		e := drill(context.Background(), f.run, o, testID)
+		if e.Status != "invalid_input" || !reflect.DeepEqual(e.Findings, []string{"reviewed_local_image_required"}) || len(f.starts) != 0 {
+			t.Fatalf("accepted unmatched image metadata: %+v", e)
+		}
+	}
+	f := fresh()
+	f.imageMetadata = "sha256:" + o.image + " " + imageVariant
+	if e := drill(context.Background(), f.run, o, testID); e.Status != "ok" {
+		t.Fatalf("rejected exact local candidate: %+v", e)
+	}
+}
+
 func TestBoundedOutputCannotBypassViaCopy(t *testing.T) {
 	var buffer limitedBuffer
 	_,err:=io.Copy(&buffer,strings.NewReader(strings.Repeat("x",maxOutput+1)))
@@ -101,8 +127,16 @@ func FuzzOptions(f *testing.F) {
 	f.Fuzz(func(t *testing.T,image string,rto,rpo int64){
 		o:=options{image:image,maxRTO:rto,maxRPO:rpo}
 		prefix:="docker.io/library/postgres@sha256:"
-		valid:=strings.HasPrefix(image,prefix)&&len(image)==len(prefix)+64&&rto>0&&rto<=180000&&rpo>=0&&rpo<=86400
-		if valid {for _,c:=range image[len(prefix):]{if !strings.ContainsRune("0123456789abcdef",c){valid=false;break}}}
+		digest := strings.TrimPrefix(image, prefix)
+		valid := len(digest) == 64 && rto > 0 && rto <= 180000 && rpo >= 0 && rpo <= 86400
+		if valid {
+			for _, c := range digest {
+				if !strings.ContainsRune("0123456789abcdef", c) {
+					valid = false
+					break
+				}
+			}
+		}
 		if o.valid()!=valid {t.Fatal("unexpected acceptance")}
 	})
 }

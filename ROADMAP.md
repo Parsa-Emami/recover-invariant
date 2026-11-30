@@ -21,13 +21,13 @@ The proof of concept uses Python's standard library and runs locally on syntheti
 | R09 | Web workspace | Planned | Ship a local UI only if pilot feedback shows that it improves the evidence triage workflow. |
 | R10 | Integrations | Partial | [Draft Restic adapter PR #19](https://github.com/Parsa-Emami/recover-invariant/pull/19), synthetic-only local experiment; [status and evidence](docs/evidence/R10-status-20261129.md). Product integration and acceptance pending R07. |
 | R11 | Security hardening | Partial | [Offline descriptor hardening, mutation tests and live threat review](docs/evidence/R11-offline-hardening.md); live image/package advisory and independent acceptance gates remain open. |
-| R12 | Benchmark | Partial | Run the included microbenchmark as a baseline. Add a representative corpus and report median, p95 and machine configuration. |
-| R13 | Independent testing | Planned | Have external users repeat the demo and confirm failure evidence from a clean checkout. |
-| R14 | Documentation | Partial | Publish setup, architecture, troubleshooting and versioned CLI documentation. Extend product documentation as R07 integrations land. |
-| R15 | Public beta | Planned | Publish an explicitly marked pre-stable release after reviewing CI, SBOM, signing verification and known limitations. |
-| R16 | Stable release | Planned | Close acceptance gaps, verify reproducible release artifacts and publish compatibility and maintenance policies. |
-| R17 | Community development | Planned | Triage public feedback and publish independently reproducible contribution tasks. |
-| R18 | Continuous maintenance | Planned | Review dependencies and CI on a recurring basis. Publish changelogs and document supported versions. |
+| R12 | Benchmark | Partial | [Reproducible synthetic checksum suite and regression gate](docs/benchmark.md); accepted live engine corpus and independent performance validation remain pending. |
+| R13 | Independent testing | Partial | [Clean-checkout reproduction protocol](docs/independent-testing.md) and automated harness; 0 verified independent testers, accepted live-engine evidence pending. |
+| R14 | Documentation | Partial | [Installation](docs/installation.md), [architecture](docs/architecture.md), [CLI](docs/cli.md), [troubleshooting](docs/troubleshooting.md), [developer guide](docs/developer-guide.md), static Pages and automated documentation checks; accepted live-engine docs remain pending. |
+| R15 | Public beta | Partial | [Release rehearsal and fail-closed publication gates](docs/release-readiness.md); public beta blocked pending prior-phase acceptance and verified release evidence. |
+| R16 | Stable release | Partial | [Stable readiness, compatibility, rollback and support policy](docs/stable-release.md); publication blocked pending prior acceptance and final product verification. |
+| R17 | Community development | Partial | [Governance and contribution lifecycle](docs/community.md), [two starter tasks and independent-test invitation](https://github.com/Parsa-Emami/recover-invariant/issues); external feedback and participation pending. |
+| R18 | Continuous maintenance | Implemented | [Maintenance runbook](docs/maintenance.md), [health monitor](https://github.com/Parsa-Emami/recover-invariant/actions/workflows/r18-maintenance.yml) and [review evidence](docs/evidence/R18-maintenance-review.md). Recurring operations and product-release acceptance remain ongoing. |
 
 ## Open-source release checklist
 
@@ -40,13 +40,13 @@ The proof of concept uses Python's standard library and runs locally on syntheti
 | P0 | Unit tests | Direct engine assertions in tests/ |
 | P0 | Integration tests | CLI with synthetic fixtures; external adapters planned |
 | P0 | End-to-end tests | Process-level proof-of-concept checks; product E2E planned |
-| P0 | CI/CD | [Initial hosted CI passed](https://github.com/Parsa-Emami/recover-invariant/actions/runs/45611370775); draft-release workflow committed |
+| P0 | CI/CD | [Initial hosted CI passed](https://github.com/Parsa-Emami/recover-invariant/actions/runs/45611370775); source release rehearsal and continuous maintenance |
 | P0 | Branch protection | [Active Protect main ruleset](https://github.com/Parsa-Emami/recover-invariant/rules/28073780) and .github/rulesets/main.json |
 | P0 | Required checks | Local tests and Dependency and secret checks required on main |
 | P0 | Security policy and threat model | SECURITY.md and docs/threat-model.md; private vulnerability reporting enabled |
 | P0 | Dependency scanning | Stdlib inventory and manifest/action pin guard; lockfile advisory scan required when dependencies land |
 | P0 | Secret scanning | Pinned Gitleaks ran successfully in hosted CI; local command in RULES.md |
-| P1 | Signed artifacts, SBOM and provenance | Draft release workflow and local artifacts; signing and delivery unverified |
+| P1 | Signed artifacts, SBOM and provenance | [Verified source-only rehearsal](docs/evidence/R15-review-20261129.md); final product signing and delivery pending |
 | P1 | Reproducible benchmark | Local microbenchmark; representative validation planned |
 | P1 | Architecture and ADRs | docs/architecture.md and docs/adr/ |
 | P1 | Contribution, conduct and issue/PR templates | Repository templates committed |

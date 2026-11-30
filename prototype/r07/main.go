@@ -33,6 +33,8 @@ const seedSQL = "CREATE TABLE recovery_events(id bigint PRIMARY KEY, observed_s 
 const laterSQL = "INSERT INTO recovery_events VALUES (3,180,'gamma');"
 
 var imagePattern = regexp.MustCompile(`^docker\.io/library/postgres@sha256:[0-9a-f]{64}$`)
+var localImageID = regexp.MustCompile(`^[0-9a-f]{64}$`)
+const imageVariant = "postgres17-alpine3.24-remediation"
 
 type options struct {
 	image string
@@ -67,7 +69,7 @@ func (e *evidence) finding(code string) {
 	e.Findings=append(e.Findings,code)
 }
 func (o options) valid() bool {
-	return imagePattern.MatchString(o.image) && o.maxRTO > 0 && o.maxRTO <= 180000 && o.maxRPO >= 0 && o.maxRPO <= 86400
+	return (imagePattern.MatchString(o.image) || localImageID.MatchString(o.image)) && o.maxRTO > 0 && o.maxRTO <= 180000 && o.maxRPO >= 0 && o.maxRPO <= 86400
 }
 type limitedBuffer struct { buffer bytes.Buffer }
 func (b *limitedBuffer) Write(p []byte) (int,error) {
@@ -162,6 +164,15 @@ func drill(ctx context.Context,r runner,o options,id string) (e evidence) {
 		e.Findings=append(e.Findings,"reviewed_local_image_required")
 		return
 	}
+	if localImageID.MatchString(o.image) {
+		format := `{{.Id}} {{index .Config.Labels "io.recover-invariant.r07.variant"}}`
+		details, code := r(ctx, nil, "image", "inspect", "--format", format, o.image)
+		fields := strings.Fields(string(details))
+		if code != 0 || len(fields) != 2 || strings.TrimPrefix(fields[0], "sha256:") != o.image || fields[1] != imageVariant {
+			e.Findings = append(e.Findings, "reviewed_local_image_required")
+			return
+		}
+	}
 	version,code:=r(ctx,nil,"--version")
 	if code!=0 || !regexp.MustCompile(`^podman version [0-9][0-9A-Za-z.+-]*$`).MatchString(strings.TrimSpace(string(version))) {
 		e.Findings=append(e.Findings,"runtime_version_unavailable")
@@ -231,7 +242,7 @@ func main() {
 	f:=flag.NewFlagSet("recover-drill",flag.ContinueOnError)
 	f.SetOutput(io.Discard)
 	var o options
-	f.StringVar(&o.image,"image","","reviewed locally available official PostgreSQL digest")
+	f.StringVar(&o.image,"image","","reviewed local image ID or official PostgreSQL digest")
 	f.Int64Var(&o.maxRTO,"max-rto-ms",120000,"synthetic recovery duration budget")
 	f.Int64Var(&o.maxRPO,"max-rpo-s",60,"synthetic data gap budget")
 	f.BoolVar(&o.corrupt,"corrupt-archive",false,"synthetic negative restore case")
