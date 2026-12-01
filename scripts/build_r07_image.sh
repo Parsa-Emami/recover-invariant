@@ -7,6 +7,8 @@ containerfile=prototype/r07/Containerfile
 base=docker.io/library/postgres@sha256:e80acae3f1109e8e4533618b594918936f2858c63afc7204c4773148a673add8
 gosu_commit=29b939aa5bd4dc588af765b8248f6e39150d2565
 tag=localhost/recover-invariant-r07:remediation
+# Podman 4.9 treats 0 as an unset build timestamp. Use a fixed, non-zero epoch.
+epoch=946684800
 
 download() {
   local url="$1" destination="$2" hash="$3"
@@ -43,11 +45,25 @@ printf '%s  %s\n' 56ec213e0e459df8a1129d8754c6decbdebe25f9734283a6fba26ed4677948
 
 grep -Fxq "FROM $base" "$containerfile"
 podman --remote=false pull --platform linux/amd64 "$base"
-podman --remote=false build --pull=never --network=none --timestamp 0 --no-cache \
-  --platform linux/amd64 --file "$containerfile" --tag "$tag" "$work/context"
-id="$(podman --remote=false image inspect --format '{{.Id}}' "$tag")"
-id="${id#sha256:}"
-[[ "$id" =~ ^[a-f0-9]{64}$ ]]
+build_and_export() {
+  local output="$1" image_tag="$2" id
+  mkdir -p "$output/context"
+  install -m 0755 "$work/context/gosu" "$output/context/gosu"
+  install -m 0644 "$work/context/libxml2.apk" "$output/context/libxml2.apk"
+  touch -d "@$epoch" "$output/context/gosu" "$output/context/libxml2.apk"
+  podman --remote=false build --pull=never --network=none --timestamp "$epoch" --no-cache \
+    --platform linux/amd64 --file "$containerfile" --tag "$image_tag" "$output/context"
+  id="$(podman --remote=false image inspect --format '{{.Id}}' "$image_tag")"
+  id="${id#sha256:}"
+  [[ "$id" =~ ^[a-f0-9]{64}$ ]]
+  printf '%s\n' "$id" > "$output/image-id"
+  podman --remote=false save --format oci-dir --output "$output/oci" "$image_tag"
+}
+
+build_and_export "$work/build-a" "$tag"
+build_and_export "$work/build-b" "$tag-rebuild"
+python3 -B scripts/verify_oci_build.py "$work/build-a" "$work/build-b"
+id="$(cat "$work/build-a/image-id")"
 printf '%s\n' "$id" > "$work/image-id"
 podman --remote=false save --format docker-archive --output "$work/image.tar" "$tag"
 
