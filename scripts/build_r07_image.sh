@@ -7,7 +7,7 @@ containerfile=prototype/r07/Containerfile
 base=docker.io/library/postgres@sha256:e80acae3f1109e8e4533618b594918936f2858c63afc7204c4773148a673add8
 gosu_commit=29b939aa5bd4dc588af765b8248f6e39150d2565
 tag=localhost/recover-invariant-r07:remediation
-# Podman 4.9 treats 0 as an unset build timestamp. Use a fixed, non-zero epoch.
+# Use an explicit fixed, non-zero timestamp for the image metadata.
 epoch=946684800
 
 download() {

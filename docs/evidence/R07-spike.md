@@ -1,6 +1,6 @@
 # R07 · Synthetic PostgreSQL restore engineering spike
 
-**Draft; not live-tested.** Baseline [34e760ef](https://github.com/Parsa-Emami/recover-invariant/commit/34e760eff665f52ee73c677e61395be81220c5bc). This experimental Go standard-library command is not a production release and does not satisfy R07 until a real rootless Podman run is independently recorded. R02/R03 and R04/R05 acceptance remain open. SQLite, Prometheus, Restic and UI are out of this spike.
+**Draft.** Initial baseline [34e760ef](https://github.com/Parsa-Emami/recover-invariant/commit/34e760eff665f52ee73c677e61395be81220c5bc). This experimental Go standard-library command is not a production release and does not satisfy R07 until a real rootless Podman run is independently recorded. R02/R03 and R04/R05 acceptance remain open. SQLite, Prometheus, Restic and UI are out of this spike.
 
 ## Before / after
 
@@ -38,4 +38,12 @@ The update is an engineering candidate. See the linked GitHub Actions run for me
 
 ## Reproducible image gate
 
-Before scanning or running PostgreSQL, the hosted job builds twice without cache from isolated build contexts with verified inputs and a fixed non-zero timestamp. It exports both builds as OCI layouts. The verifier recomputes the hashes and sizes of the manifest, config and every layer, then requires the manifest and config identities to match in both builds. The image scanned and used for the drill is the first of the matching builds. This gate checks OCI content on the current Linux amd64 toolchain. Public distribution, SBOM completeness and provenance signing are separate release gates.
+Before scanning or running PostgreSQL, the hosted job builds twice without cache from isolated build contexts with verified inputs and a fixed non-zero timestamp. The APK transaction uses the signed local package with no repositories configured and records its output in the build log. The runtime layer keeps the updated package database and omits the timestamped transaction log. It exports both builds as OCI layouts. The verifier recomputes the hashes and sizes of the manifest, config and every layer, then requires the manifest and config identities to match in both builds. The image scanned and used for the drill is the first of the matching builds. This gate checks OCI content on the current Linux amd64 toolchain. Public distribution, SBOM completeness and provenance signing are separate release gates.
+
+
+Run the same four cases and image gate used by CI from a fresh candidate checkout as an ordinary user on Linux amd64 with rootless Podman, Python 3.11+, Git, curl and standard shell tools. Use an empty temporary directory and ensure no other R07 drill is running. The procedure downloads the pinned image and tools and uses only generated data.
+
+    work="$(mktemp -d)"
+    bash scripts/run_r07_acceptance.sh "$work"
+
+A successful run prints the verified OCI manifest, exact advisory scan result and all four case outcomes. Report the checked out commit, platform, Podman version, image digests, outcome and symptoms of any failure. Review logs for local paths or sensitive details before sharing. See the [independent testing protocol](../independent-testing.md).

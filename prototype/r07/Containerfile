@@ -6,6 +6,6 @@ COPY gosu /usr/local/bin/gosu
 COPY libxml2.apk /tmp/r07-libxml2.apk
 RUN set -eux; \
     chmod 0755 /usr/local/bin/gosu; \
-    apk add --no-network --no-cache --upgrade /tmp/r07-libxml2.apk; \
+    apk --logfile=no --repositories-file /dev/null --no-network --no-cache add --upgrade /tmp/r07-libxml2.apk; \
     rm /tmp/r07-libxml2.apk; \
     gosu nobody true
