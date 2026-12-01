@@ -23,4 +23,4 @@ The [blocker register](../release-readiness.json) records dated evidence gaps. R
 
 The first returns exit 1 while blocked, exit 2 for malformed records, and cannot authorize release. CI uses --expect-blocked only to assert the protective policy, not to convert a blocked release into an approved release. The compatibility corpus tests 16 offline contract outcomes including migrations. All applicable R02–R15 acceptance gates, approved exact stable version, protected release identity, reviewed support policy, actual final artifact signatures, full SBOM validation and rollback plan must be verified by maintainers and independent testers before a separate publishing PR is considered. No automatic promotion.
 
-See [latest stable-readiness evidence](evidence/stable-readiness-20261130.md), [release rehearsal](release-readiness.md), [roadmap](../ROADMAP.md), [known limitations](status.md) and [CLI](cli.md).
+See [latest stable-readiness evidence](evidence/stable-readiness-20261201.md), [release rehearsal](release-readiness.md), [roadmap](../ROADMAP.md), [known limitations](status.md) and [CLI](cli.md).

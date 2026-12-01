@@ -1,14 +1,14 @@
 {
   "schema": "recover-invariant.readiness.v1",
-  "snapshot_commit": "67fc50d94993e0d946f664baba87a7b25e26f285",
+  "snapshot_commit": "9cbbe95061144f1af3fa3350e8f12a6eb479f0fb",
   "gates": {
     "research": {
       "state": "partial",
-      "reason": "R02 remaining comparisons; R03 zero interviews; R04/R05 drafts."
+      "reason": "R02 remaining comparisons; R03 zero verified interviews (opt-in issue #35); R04/R05 drafts."
     },
     "core": {
       "state": "partial",
-      "reason": "PR #16 patched image passed exact-image scanning and four rootless synthetic cases at 819a2ad; product acceptance and merge are pending."
+      "reason": "PR #16 at e94e5b1 passed repeat OCI builds, exact-image scanning and four rootless synthetic cases; product acceptance and merge are pending."
     },
     "integration": {
       "state": "partial",
@@ -24,7 +24,7 @@
     },
     "independent": {
       "state": "blocked",
-      "reason": "Zero verified independent testers; minimum proposed two."
+      "reason": "Zero verified independent testers; issue #31 contains the exact candidate and a shared reproduction command; minimum proposed two."
     },
     "documentation": {
       "state": "partial",
