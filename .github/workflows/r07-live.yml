@@ -1,0 +1,30 @@
+name: R07 live restore evidence
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  restore:
+    name: PostgreSQL image advisory gate and rootless drill
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      GOTOOLCHAIN: local
+      GOPROXY: off
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Reproduce and scan the patched image, then run four rootless cases
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/recover-r07.XXXXXXXX")"
+          bash scripts/run_r07_acceptance.sh "$work"
+      - name: Verify no drill containers remain
+        if: always()
+        run: |
+          set -euo pipefail
+          leftovers="$(podman --remote=false ps -aq --filter label=io.recover-invariant.drill)"
+          test -z "$leftovers"
