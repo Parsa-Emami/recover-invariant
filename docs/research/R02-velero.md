@@ -19,3 +19,17 @@ The Ubuntu runner supplies Docker and Python. The workflow checks SHA-256 digest
 The cluster contains only generated test objects. Kind uses its normal nested node container. Velero needs node filesystem access for [volume backup](https://velero.io/docs/v1.19/file-system-backup/). It uses a dedicated service account with cluster metadata reads and writes confined to test namespaces. The S3 endpoint is a cluster-only emulator with disposable data. Its SDK identifiers are inert literals. The workflow supplies no account credentials, uses no external storage and grants no GitHub write access.
 
 Run offline checks with `python3 -B -m unittest discover -s tests -p test_r02_velero.py -v`. These validate fixture, isolation and installation contracts. Live evidence requires the dedicated runner job.
+
+## Hosted observations on 2026-12-29
+
+The [initial job](https://github.com/Parsa-Emami/recover-invariant/actions/runs/52517632473/job/162478745093) exited 1. Velero could not enumerate cluster role bindings during backup initialization. Cleanup succeeded. The next revision granted only the missing list operation on that resource in the disposable cluster.
+
+The [successful job](https://github.com/Parsa-Emami/recover-invariant/actions/runs/52519108177/job/162483726151) at [62c0a07](https://github.com/Parsa-Emami/recover-invariant/commit/62c0a075dd00be7d71adfad34a1bdd279e916e5e) ran `python3 -B scripts/r02_velero.py` from 12:22:30 to 12:24:44 UTC. Ubuntu 24.04.5 reported four CPUs, AMD EPYC 9V74, 16,367,500 kB memory and ext4 storage. The job verified kind 0.33.0, kubectl 1.35.8 and Velero 1.19.0. The [trial configuration](https://github.com/Parsa-Emami/recover-invariant/blob/62c0a075dd00be7d71adfad34a1bdd279e916e5e/scripts/r02_velero.py) and log give all five image digests, the local S3 endpoint, commands and timestamps. All 109 logged command exits were zero. The negative outcomes below are controller phases observed after the requests were accepted.
+
+| Trial | UTC start–finish | Missing backup | Interrupted restore | Fresh PVC and Ready reader | Restore and validation |
+| --- | --- | --- | --- | --- | ---: |
+| 1 | 12:23:32–12:23:56 | FailedValidation | Failed | Completed | 6.876 s |
+| 2 | 12:23:56–12:24:19 | FailedValidation | Failed | Completed | 6.875 s |
+| 3 | 12:24:19–12:24:42 | FailedValidation | Failed | Completed | 6.904 s |
+
+All three restored files matched the 100 expected rows and SHA-256 `0c2625a812bf7e2f58f689dbef30c9b7edf5df9b7d62970ce1051fbc49f79a1d`. The final restored timestamp was 6000 UTC seconds. Each source retained row 101 at 6060, a synthetic 60-second gap. All interruptions occurred during PVC provisioning. Cleanup confirmed removal of the test cluster. These readings cover this runner and workload only.

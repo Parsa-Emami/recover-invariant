@@ -6,6 +6,7 @@ on:
       - '.github/workflows/r02-velero.yml'
       - 'scripts/r02_velero.py'
       - 'tests/test_r02_velero.py'
+      - 'docs/research/R02-velero.md'
 permissions:
   contents: read
 jobs:
