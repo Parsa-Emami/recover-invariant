@@ -22,3 +22,15 @@ Before: candidate tools listed without an experiment. After: explicit common fix
 ## Executable first comparison
 
 `scripts/r02_file_comparison.py` and the dedicated R02 workflow execute real Restic and Borg backup, integrity check, restore, exact byte validation and missing-snapshot rejection three times per tool, using the same 100-row canonical export and a later event. Versions, SHA-256, monotonic restore-and-validation duration, synthetic gap, failure exit and cleanup are emitted to the run log. Distro package versions are recorded rather than claimed pinned; local repeatability requires matching those versions. This covers only the file-export layer; PostgreSQL logical restore is separately exercised by R07, while pgBackRest, Velero and interruption scenarios remain open. No successful result is claimed until logs are checked.
+
+## Physical restore experiment
+
+Run `python3 -B scripts/r02_physical.py` as a non-root user on a disposable
+Ubuntu test host with PostgreSQL 16 server and client tools plus pgBackRest
+on PATH. Each trial creates a private local socket, two database directories
+and an independent file repository. The process checks for a missing backup,
+interrupts an active restore before pg_control is visible, then restores into
+a fresh directory and verifies the promoted database and exact ordered rows.
+The interval includes startup and SQL checks. File-only times measure a
+different operation. The absence of a control file does not prove arbitrary
+crash safety. Never supply credentials, production backups or cluster paths.
