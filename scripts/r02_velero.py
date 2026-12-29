@@ -68,6 +68,17 @@ def rights(namespace, rules):
                      subjects=[dict(kind="ServiceAccount", name="r02", namespace="velero")])]
 
 
+def metadata_rights():
+    # Velero initializes its service-account action even for PVC-only backups.
+    return rights("", [
+        ("", "pods nodes namespaces persistentvolumes persistentvolumeclaims configmaps", READ),
+        ("apps", "deployments daemonsets replicasets statefulsets", READ),
+        (RBAC, "clusterrolebindings", ["list"]),
+        ("storage.k8s.io", "storageclasses csidrivers", READ),
+        ("apiextensions.k8s.io", "customresourcedefinitions", READ),
+    ])
+
+
 def installer():
     return ["velero", "install", "--dry-run", "-o", "json", "--provider", "aws",
             "--bucket", "r02-local", "--plugins", PLUGIN, "--image", SERVER, "--no-secret",
@@ -160,12 +171,10 @@ class Trial:
                 "expected a private loopback cluster")
         require(self.k("get", "nodes", "-o", "name").decode().splitlines() == ["node/" + self.node],
                 "unexpected node")
+        self.verified = True
         self.create(resource("Namespace", "velero"))
         self.create(resource("ServiceAccount", "r02", "velero"),
-                    *rights("", [("", "pods nodes namespaces persistentvolumes persistentvolumeclaims configmaps", READ),
-                                 ("apps", "deployments daemonsets replicasets statefulsets", READ),
-                                 ("storage.k8s.io", "storageclasses csidrivers", READ),
-                                 ("apiextensions.k8s.io", "customresourcedefinitions", READ)]),
+                    *metadata_rights(),
                     *rights("velero", [("velero.io", "*", WRITE),
                                        ("", "secrets configmaps pods pods/log events", WRITE),
                                        ("batch", "jobs", WRITE), ("coordination.k8s.io", "leases", WRITE)]))
@@ -283,7 +292,7 @@ class Trial:
                 self.run_cases(trial)
         except Exception:
             # Do not expose the kubeconfig, Kubernetes objects or raw logs.
-            if Path(self.kube).is_file():
+            if getattr(self, "verified", False):
                 status = self.k("get", "pods", "-A", "--no-headers").decode()
                 print(status[:2000], flush=True)
                 logs = self.k("logs", "-n", "velero", "deployment/velero", "--tail=80").decode()

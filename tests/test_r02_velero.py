@@ -30,6 +30,15 @@ class VeleroTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 drill.recovered(expected, later, invalid)
 
+    def test_cluster_role_lists_bindings_without_cluster_write_access(self):
+        role, binding = drill.metadata_rights()
+        self.assertEqual(binding["roleRef"]["name"], role["metadata"]["name"])
+        self.assertEqual(role["kind"], "ClusterRole")
+        self.assertEqual([r["verbs"] for r in role["rules"] if "clusterrolebindings" in r["resources"]], [["list"]])
+        for rule in role["rules"]:
+            self.assertLessEqual(set(rule["verbs"]), {"get", "list", "watch"})
+            self.assertNotIn("*", rule["resources"])
+
     def test_pinned_images_and_limited_roles(self):
         for image in [drill.NODE, drill.SERVER, drill.PLUGIN, drill.APP, drill.STORE]:
             self.assertRegex(image, re.compile(r":[^@]+@sha256:[a-f0-9]{64}$"))
