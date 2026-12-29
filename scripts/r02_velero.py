@@ -95,6 +95,9 @@ def workloads(manifest):
         require(kind in ("BackupStorageLocation", "Deployment", "DaemonSet"), "unexpected installer object")
         if kind != "BackupStorageLocation":
             spec = item["spec"]["template"]["spec"]
+            if kind == "Deployment":
+                # Bound shutdown to the same one-second grace used in the interruption trial.
+                spec["terminationGracePeriodSeconds"] = 1
             require(spec["serviceAccountName"] == "r02", "unexpected identity")
             for plugin in spec.get("initContainers", []):
                 require(plugin["image"] == PLUGIN, "unexpected plugin")
@@ -162,7 +165,7 @@ class Trial:
             if current in {"Completed", "PartiallyFailed", "Failed", "FailedValidation"}:
                 raise RuntimeError(f"{obj}: unexpected {current}, {status.get('validationErrors', [])}")
             time.sleep(2)
-        raise RuntimeError(f"{obj}: timed out waiting for {expected}")
+        raise RuntimeError(f"{obj}: timed out waiting for {expected}, last phase {current!r}")
 
     def setup(self):
         config = json.loads(self.k("config", "view", "-o", "json"))
@@ -226,6 +229,32 @@ class Trial:
         self.create(resource("Restore", name, "velero", "velero.io/v1",
                              spec=dict(backupName=backup, namespaceMapping={source: name})))
 
+    def server_pods(self):
+        return [pod["metadata"]["name"] for pod in self.get("pods")["items"]
+                if pod["metadata"].get("labels", {}).get("deploy") == "velero"]
+
+    def interrupt(self, namespace):
+        pending = "restore/" + namespace
+        self.phase(pending, {"InProgress"})
+        for name in ("pvc/events", "pod/reader"):
+            self.k("wait", "-n", namespace, "--for=create", name, "--timeout=60s")
+            self.k("wait", "-n", namespace, "--for=jsonpath={.status.phase}=Pending", name, "--timeout=60s")
+        old, = self.server_pods()
+        self.phase(pending, {"InProgress"})
+
+        # A direct pod deletion lets the Deployment start a replacement while the
+        # original controller still owns work. Require a real zero-server interval.
+        self.k("scale", "-n", "velero", "deployment/velero", "--current-replicas=1", "--replicas=0")
+        self.k("wait", "-n", "velero", "--for=delete", "pod/" + old, "--timeout=60s")
+        require(not self.server_pods(), "server overlap during interruption")
+        evidence(interruption=namespace, stopped=True, phase=self.get(pending)["status"]["phase"])
+        self.k("scale", "-n", "velero", "deployment/velero", "--current-replicas=0", "--replicas=1")
+        self.k("rollout", "status", "-n", "velero", "deployment/velero", "--timeout=120s")
+        new, = self.server_pods()
+        require(new != old, "original controller survived")
+        self.phase(pending, {"Failed", "PartiallyFailed"})
+        require(self.get("pvc/events", namespace)["status"]["phase"] == "Pending", "unexpected binding")
+
     def run_cases(self, trial):
         start = int(time.time())
         source = f"source-{trial}"
@@ -259,15 +288,7 @@ class Trial:
 
         # Withhold the target PV so the active restore stalls on the destination claim.
         self.restore(interrupted, source, source)
-        pending = "restore/" + interrupted
-        self.phase(pending, {"InProgress"})
-        self.k("wait", "-n", interrupted, "--for=create", "pvc/events", "--timeout=60s")
-        self.k("wait", "-n", interrupted, "--for=jsonpath={.status.phase}=Pending", "pvc/events", "--timeout=60s")
-        self.phase(pending, {"InProgress"})
-        self.k("delete", "pod", "-n", "velero", "-l", "deploy=velero", "--grace-period=1")
-        self.k("rollout", "status", "-n", "velero", "deployment/velero", "--timeout=120s")
-        self.phase(pending, {"Failed", "PartiallyFailed"})
-        require(self.get("pvc/events", interrupted)["status"]["phase"] == "Pending", "unexpected binding")
+        self.interrupt(interrupted)
         self.phase("backupstoragelocation/default", {"Available"}, 120)
         then = time.monotonic()
         self.restore(target, source, source)

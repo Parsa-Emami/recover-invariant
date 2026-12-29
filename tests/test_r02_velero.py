@@ -4,6 +4,7 @@ import re
 import subprocess
 import sys
 import unittest
+from unittest.mock import Mock, patch
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/r02_velero.py"
 spec = importlib.util.spec_from_file_location("r02_velero", SCRIPT)
@@ -38,6 +39,27 @@ class VeleroTests(unittest.TestCase):
         for rule in role["rules"]:
             self.assertLessEqual(set(rule["verbs"]), {"get", "list", "watch"})
             self.assertNotIn("*", rule["resources"])
+
+    def test_interruption_requires_one_server_then_none_then_a_new_server(self):
+        for sequence, success in [
+            ([["old"], [], ["new"]], True),
+            ([["old"], ["overlap"]], False),
+            ([["old"], [], ["old"]], False),
+        ]:
+            trial = drill.Trial(Path("/isolated"), Path("/bin"))
+            trial.server_pods = Mock(side_effect=sequence)
+            trial.k = Mock()
+            trial.phase = Mock()
+            trial.get = Mock(side_effect=[{"status": {"phase": p}} for p in ("InProgress", "Pending")])
+            with self.subTest(sequence=sequence), patch.object(drill, "evidence"):
+                if not success:
+                    with self.assertRaises(RuntimeError):
+                        trial.interrupt("interrupted-1")
+                    continue
+                trial.interrupt("interrupted-1")
+                scales = [c.args[-1] for c in trial.k.call_args_list if c.args[0] == "scale"]
+                self.assertEqual(scales, ["--replicas=0", "--replicas=1"])
+                trial.phase.assert_called_with("restore/interrupted-1", {"Failed", "PartiallyFailed"})
 
     def test_pinned_images_and_limited_roles(self):
         for image in [drill.NODE, drill.SERVER, drill.PLUGIN, drill.APP, drill.STORE]:
