@@ -48,7 +48,20 @@ def main():
                       help="report contract (default: legacy)")
     mode.add_argument("--upgrade-fixture", action="store_true",
                       help="emit a v1 fixture without reading its backup")
+    mode.add_argument("--drill-evidence", action="store_true",
+                      help="validate the recorded R07 and R10 synthetic drill matrix offline")
     options = parser.parse_args()
+    if options.drill_evidence:
+        from drill_evidence import assess
+
+        try:
+            report = assess(read_fixture(options.fixture))
+        except (OSError, ValueError, TypeError, KeyError, RecursionError):
+            print(json.dumps({"schema": "recover-invariant.drill-check.v1",
+                              "status": "invalid_input"}, sort_keys=True))
+            return 2
+        print(json.dumps(report, sort_keys=True))
+        return 0
     try:
         data = read_fixture(options.fixture)
         if options.upgrade_fixture:

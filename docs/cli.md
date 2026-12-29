@@ -37,3 +37,21 @@ Use a new file in the same directory; never redirect over the source fixture. Up
 The hardened offline CLI requires POSIX descriptor-relative open, O_NOFOLLOW and O_NONBLOCK (tested on Linux). Fixture symlinks and special files are rejected; backup paths may resolve to a regular file within the trusted fixture directory, but descriptor traversal never follows substituted symlinks. Backups larger than 64 MiB are rejected in this synthetic prototype; fixtures remain limited to 2 MiB. A detected file change during reading is invalid_input. Use ordinary user permissions and a trusted, non-concurrently-mutated fixture directory; this is not a sandbox against a hostile local account or mount changes. These are intentional security restrictions on the pre-1.0 interface.
 
 See [installation](installation.md) and [troubleshooting](troubleshooting.md) for environment requirements and failure diagnosis.
+
+## Inspect recorded restore drills offline
+
+Run `python3 check.py examples/drill-evidence.json --drill-evidence`. The fixture
+contains the JSON output lines, in order, from the [R07 PostgreSQL job](https://github.com/Parsa-Emami/recover-invariant/actions/runs/46578534035/job/142407625879)
+and the [R10 Restic job](https://github.com/Parsa-Emami/recover-invariant/actions/runs/46357386207/job/141644545737).
+The envelope uses `recover-invariant.drills.v1` with arrays `postgres` (positive,
+corrupt, budget, interrupted) and `restic` (positive, missing, corrupt, budget).
+Keep the Restic driver exit field. Remove only the Actions log timestamps.
+
+This version accepts the PostgreSQL 17 and Restic 0.20.0 synthetic profiles and
+the recorded failure shapes, with a two-minute timing limit. Exit 0 means all
+eight observations are internally consistent, including cleanup and negative
+controls. Exit 2 means missing, malformed or contradictory evidence. The checker
+recomputes the expected 100-row Restic digest. PostgreSQL archive digests are
+checked for syntax only. Reports cannot authenticate their origin, verify an
+unseen archive, substitute for independent tests or prove production recovery.
+The command never launches a database, opens a backup or contacts a service.
