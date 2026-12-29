@@ -1,0 +1,50 @@
+{
+  "schema": "recover-invariant.readiness.v1",
+  "snapshot_commit": "9cbbe95061144f1af3fa3350e8f12a6eb479f0fb",
+  "gates": {
+    "research": {
+      "state": "partial",
+      "reason": "R02 remaining comparisons; R03 zero verified interviews (opt-in issue #35); R04/R05 drafts."
+    },
+    "core": {
+      "state": "partial",
+      "reason": "PR #16 at e94e5b1 passed repeat OCI builds, exact-image scanning and four rootless synthetic cases; product acceptance and merge are pending."
+    },
+    "integration": {
+      "state": "partial",
+      "reason": "R08 offline only; the signed Restic executable in draft #19 passed synthetic tests and a binary scan; product integration remains pending."
+    },
+    "security": {
+      "state": "partial",
+      "reason": "Offline hardening and the R07 candidate image scan passed; live product and independent security acceptance remain open."
+    },
+    "performance": {
+      "state": "partial",
+      "reason": "Offline benchmark only; accepted-engine corpus pending."
+    },
+    "independent": {
+      "state": "blocked",
+      "reason": "Zero verified independent testers; issue #31 contains the exact candidate and a shared reproduction command; minimum proposed two."
+    },
+    "documentation": {
+      "state": "partial",
+      "reason": "Offline docs complete; accepted live product docs pending."
+    },
+    "beta": {
+      "state": "blocked",
+      "reason": "No public beta or feedback evidence; repository releases list empty."
+    },
+    "release_identity": {
+      "state": "blocked",
+      "reason": "No approved stable version or protected tag policy; publishing path disabled."
+    },
+    "artifact_verification": {
+      "state": "partial",
+      "reason": "Exact R18 offline source attestations verified on 67fc50d; final product artifact and full SBOM remain open."
+    },
+    "support": {
+      "state": "partial",
+      "reason": "Proposed policy and rehearsal; no supported stable release."
+    }
+  }
+}

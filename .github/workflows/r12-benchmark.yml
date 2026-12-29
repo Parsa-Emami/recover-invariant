@@ -1,0 +1,41 @@
+name: R12 benchmark and regression
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    name: Offline performance regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Measure same-runner baseline and candidate
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/recover-r12.XXXXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          base="${BASE_SHA:-}"
+          if ! [[ "$base" =~ ^[0-9a-f]{40}$ ]] || ! git cat-file -e "$base^{commit}"; then
+            base="$(git rev-parse HEAD^)"
+          fi
+          printf 'BASE=%s CANDIDATE=%s\n' "$base" "$(git rev-parse HEAD)"
+          mkdir "$work/base"
+          git archive "$base" | tar -x -C "$work/base"
+          cp benchmark_suite.py "$work/base/benchmark_suite.py"
+          python3 "$work/base/benchmark_suite.py" --iterations 30 > "$work/base.json"
+          python3 benchmark_suite.py --iterations 30 > "$work/candidate.json"
+          printf 'BASELINE\n'
+          cat "$work/base.json"
+          printf 'CANDIDATE\n'
+          cat "$work/candidate.json"
+          python3 benchmark_suite.py --compare "$work/base.json" "$work/candidate.json"

@@ -1,7 +1,7 @@
 # R02 · Comparative experiment protocol (draft)
 
 Baseline: [34e760ef](https://github.com/Parsa-Emami/recover-invariant/commit/34e760eff665f52ee73c677e61395be81220c5bc).
-**Not executed.** This protocol does not close R02. No performance claims.
+The [initial file-recovery run](https://github.com/Parsa-Emami/recover-invariant/actions/runs/46250068309/job/141306081528) covers three Restic and three Borg trials. It does not close R02 or establish comparative performance.
 
 ## Common workload and observations
 Use only generated, non-sensitive data in a disposable environment. Generate a deterministic 100-row event table with ordered integer IDs, integer UTC timestamps and known values; export sorted canonical rows and their SHA-256 digest. Record the exact tool version, image digest or package version, OS, CPU/RAM, storage type, configuration, start/end timestamps and exit codes. Take a backup, append one synthetic event after the backup, restore to a fresh target, compare the exact restored rows and latest timestamp to the pre-backup and post-backup expectations, check health, then remove only experiment-owned resources. Run a positive restore, corrupted/missing archive case, and an interrupted restore; do not repair source data. Repeat three times per case for initial engineering evidence; do not infer production guarantees.
@@ -14,7 +14,7 @@ Use only generated, non-sensitive data in a disposable environment. Generate a d
 | pgBackRest | Local disposable PostgreSQL cluster plus separate local repository; stanza/check, full backup, stop target, restore into a separate empty data directory; start and query | [user guide](https://pgbackrest.org/user-guide.html) | Physical/WAL recovery, configuration and version compatibility |
 | Velero | Disposable local Kubernetes cluster and synthetic namespace/PVC; backup, restore to distinct namespace or disposable target, verify PVC data and application readiness | [1.19 restore reference](https://velero.io/docs/v1.19/restore-reference/) | Cluster-resource and volume recovery; requires storage backend |
 
-Record actual commands, exit codes, exact versions, and per-case results in evidence files; include failures. Workloads differ in layer (file, database, cluster); compare evidence quality rather than presenting timings as like-for-like. Never use a production cluster, credentials or customer data. Archive checks are not a substitute for restore. No tools were installed or executed in this audit environment; acceptance remains open.
+Record actual commands, exit codes, exact versions, and per-case results in evidence files; include failures. Workloads differ in layer (file, database, cluster); compare evidence quality rather than presenting timings as like-for-like. Never use a production cluster, credentials or customer data. Archive checks are not a substitute for restore. The linked observations apply to their GitHub runner only. Independent acceptance remains open.
 
 ## Before / after and next gate
 Before: candidate tools listed without an experiment. After: explicit common fixture, negative scenarios, version and evidence requirements, and primary references. Review the protocol against actual tools, execute each supported workflow from a clean environment and document trade-offs before marking R02 complete. R03 can collect interview evidence independently, but final product decisions depend on results.

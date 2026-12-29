@@ -108,8 +108,13 @@ pg1-user=postgres
     start = time.monotonic_ns()
     run(*restore(target))
     with active(target, "off"):
-        if sql("SELECT NOT pg_is_in_recovery()").strip() != "t":
-            raise RuntimeError("target still in recovery")
+        # pg_ctl reports readiness once read-only connections are possible.
+        # Promotion through recovery_target_action may still be in progress.
+        deadline = time.monotonic() + 30
+        while sql("SELECT NOT pg_is_in_recovery()").strip() != "t":
+            if time.monotonic() >= deadline:
+                raise RuntimeError("target still in recovery")
+            time.sleep(0.2)
         result = rows()
         if result != fixture(100):
             raise RuntimeError("physical restore did not recover exactly the saved rows")

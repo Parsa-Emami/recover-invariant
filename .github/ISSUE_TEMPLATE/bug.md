@@ -5,10 +5,15 @@ title: ""
 labels: bug
 ---
 
-## Version and environment
+## Exact commit and environment
 
-## Reproduction with synthetic input
+## Synthetic reproduction commands
 
-## Expected and observed output
+## Expected and observed output / exit code
 
-Report security issues privately using SECURITY.md.
+## Scope and impact
+
+- [ ] I checked existing issues and known limitations.
+- [ ] I removed credentials, personal information and production data.
+
+Do not report vulnerabilities here. Use [private security reporting](https://github.com/Parsa-Emami/recover-invariant/blob/main/SECURITY.md).
