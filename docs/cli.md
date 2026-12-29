@@ -55,3 +55,30 @@ recomputes the expected 100-row Restic digest. PostgreSQL archive digests are
 checked for syntax only. Reports cannot authenticate their origin, verify an
 unseen archive, substitute for independent tests or prove production recovery.
 The command never launches a database, opens a backup or contacts a service.
+
+The [fresh drill workflow](../.github/workflows/restore-matrix.yml) loads only
+the specified revisions of the two test harnesses. It rechecks OCI build
+identity, image advisories, Restic distribution signatures and executable
+coverage before using the fixtures. The collector expects exactly three
+PostgreSQL reports, one interruption record plus its cleanup confirmation,
+and four Restic JSON lines. It writes a combined bundle only after validation.
+The source-only distribution remains offline. These optional tests do not
+accept credentials, a remote database or an existing backup repository.
+
+After the [December 29 scan](https://github.com/Parsa-Emami/recover-invariant/actions/runs/52512712213/job/162462230282)
+blocked the historical R07 image, the workflow applies a revision-specific
+[build patch](../scripts/r07-alpine325.patch) to the isolated checkout.
+It uses the official PostgreSQL 17 Alpine 3.25 digest, four hash-locked Alpine
+updates, a non-root database UID, isolated temporary directories and no privilege
+switching helpers in the final filesystem. The comparison of cold OCI builds,
+full image scan, HIGH/CRITICAL threshold including unfixed issues, rootless
+execution and cleanup checks all remain mandatory. Final-filesystem scans
+cannot establish the safety of inherited image layers.
+
+The [upstream prebuilt Restic 0.20.0 executable](https://github.com/Parsa-Emami/recover-invariant/actions/runs/52513902017/job/162466167747)
+also failed the advisory policy. The CI-only rebuild uses the signed 0.20.0
+source archive, pinned Go 1.27.5, x/net v0.64.0 and its required module
+updates. The upstream signature authenticates the unmodified source archive
+only. The custom binary is marked as a rebuild, scanned before use and never
+distributed. The JSON field records the upstream semantic version. See the
+job log for exact toolchain, module versions and executable digest.

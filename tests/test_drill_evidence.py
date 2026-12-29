@@ -64,3 +64,28 @@ class DrillEvidenceTests(unittest.TestCase):
             link = Path(temp) / "link"
             link.symlink_to(EXAMPLE)
             self.assertEqual(self.cli(link).returncode, 2)
+
+
+class CollectionTests(unittest.TestCase):
+    def test_bounded_collection_and_interruption_receipt(self):
+        with tempfile.TemporaryDirectory() as temp:
+            pg = Path(temp)
+            for index, case in enumerate(("positive", "corrupt", "budget")):
+                (pg / f"{case}.json").write_text(json.dumps(DATA["postgres"][index]), encoding="utf-8")
+            target = pg / "interruption.log"
+            target.write_text(json.dumps(DATA["postgres"][3]) +
+                              "\nSIGTERM during backup: exit 1, cleanup verified.\n", encoding="utf-8")
+            restic = pg / "restic.jsonl"
+            original = "".join(json.dumps(row) + "\n" for row in DATA["restic"])
+            command = [sys.executable, "-B", str(ROOT / "scripts/collect_drills.py"), str(pg), str(restic)]
+            restic.write_text(original, encoding="utf-8")
+            self.assertEqual(json.loads(subprocess.check_output(command, timeout=15)), DATA)
+            for text in (original + "unexpected\n", "x" * 65537, original.replace(
+                    '"exit": 0', '"exit": 1, "exit": 0', 1)):
+                restic.write_text(text, encoding="utf-8")
+                result = subprocess.run(command, capture_output=True, timeout=15)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(result.stdout)
+            restic.write_text(original, encoding="utf-8")
+            target.write_text(json.dumps(DATA["postgres"][3]) + "\n", encoding="utf-8")
+            self.assertNotEqual(subprocess.run(command, capture_output=True, timeout=15).returncode, 0)
