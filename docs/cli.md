@@ -25,12 +25,42 @@ Both emit `{"findings":[],"schema":"recover-invariant.checksum.report.v1","statu
 
 ## Upgrade
 
+Run this example from the repository root in a POSIX shell with `mktemp`. The temporary output belongs beside the source so the relative path to `backup.txt` still resolves. Never redirect over the input. The shell truncates a redirection target before Python reads it.
+
 ```sh
-python3 check.py --upgrade-fixture examples/pass.json > examples/upgraded.json
-python3 check.py --output-version v1 examples/upgraded.json
+check_upgrade() (
+    source_file=$1
+    output=$(mktemp "$(dirname "$source_file")/.upgrade.XXXXXXXX") || exit 1
+    trap 'rm -f "$output"' 0
+    if python3 -B check.py --upgrade-fixture "$source_file" > "$output"
+    then
+        python3 -B check.py --output-version v1 "$output"
+    else
+        status=$?
+        printf 'Upgrade failed (exit %s). Verification skipped.\n' "$status" >&2
+        exit "$status"
+    fi
+)
+
+check_upgrade examples/pass.json
 ```
 
-Use a new file in the same directory; never redirect over the source fixture. Upgrade validates and emits canonical v1 data, does not read the backup, does not verify its checksum, and never modifies the input. Extra legacy fields must be explicitly reviewed/removed before migration (no silent data loss). Already-v1 input is idempotent; unsupported versions fail. On invalid input, upgrade emits a v1 invalid_input report and exits 2; check the exit before using its output. No network API is introduced. This contract applies only to local checksum evidence; R07 integration and product-wide compatibility remain open.
+The [synthetic fixture](../examples/pass.json) upgrades with exit 0. Only then does the second command read the new file and check the backup. It prints a v1 report with status `ok` and exits 0. The subshell removes the temporary output on exit. The original fixture remains unchanged.
+
+In the same shell, try a temporary copy containing only the first byte of the synthetic fixture. This example deliberately exits 2.
+
+```sh
+(
+    invalid=$(mktemp examples/.invalid.XXXXXXXX) || exit 1
+    trap 'rm -f "$invalid"' 0
+    head -c 1 examples/pass.json > "$invalid" || exit 1
+    check_upgrade "$invalid"
+)
+```
+
+An invalid input produces an `invalid_input` report on standard output with exit 2. The function discards that file and prints `Upgrade failed (exit 2). Verification skipped.` on standard error. Checking only whether the output is nonempty would mistake a report for a fixture.
+
+Upgrade emits canonical v1 data without opening the backup. Review and remove extra legacy fields before migration to avoid silent data loss. Already-v1 input is idempotent. Unsupported versions fail. This local upgrade applies only to checksum fixtures.
 
 ## R11 local read boundary
 
