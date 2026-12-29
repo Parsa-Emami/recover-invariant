@@ -1,12 +1,16 @@
 """Only synthetic files and test-owned child processes are used here."""
 import os
+import runpy
 from pathlib import Path
 import signal
 import sys
 import tempfile
 import unittest
 
-from scripts.r02_file_comparison import compare, interrupt, rows
+MODULE = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/r02_file_comparison.py"))
+compare = MODULE["compare"]
+interrupt = MODULE["interrupt"]
+rows = MODULE["rows"]
 
 
 class FileTrialTests(unittest.TestCase):

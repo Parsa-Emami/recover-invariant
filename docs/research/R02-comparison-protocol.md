@@ -28,8 +28,12 @@ a child exit due to SIGKILL and a strictly incomplete set of marker files.
 The interrupted target is never reused. A fast completion, failure before
 writing anything or a changed input invalidates the trial. This measures
 a file-set interruption, not corruption within a file or database recovery.
-Distro tool versions are recorded at runtime. Use matching versions when
-reproducing these runner observations.
+Use Ubuntu 24.04 packaged Restic and the SHA-256 pinned Linux x86-64
+[Borg 1.4.5 reference](https://github.com/borgbackup/borg/releases/tag/1.4.5).
+The Borg 1.2.8 package used in early trials is outside this reference.
+Keep exact versions with each observation. These are local comparison
+tools only. The project does not ship their binaries. A digest match
+checks the selected download and is not an independent signature review.
 
 ## Physical restore experiment
 
@@ -42,3 +46,18 @@ a fresh directory and verifies the promoted database and exact ordered rows.
 The interval includes startup and SQL checks. File-only times measure a
 different operation. The absence of a control file does not prove arbitrary
 crash safety. Never supply credentials, production backups or cluster paths.
+
+## Logical restore experiment
+
+Run `python3 -B scripts/r02_logical.py` as a non-root user with PostgreSQL
+16 server and client tools on PATH. Each run uses three new private,
+socket-only clusters. The script restores a custom-format archive, rejects
+a missing file and an invalid archive header, and cancels a separate
+single-transaction data restore. A trigger in the interruption target
+waits on row 51 after observing the first 50 staged rows. The cancellation
+must leave zero rows there. The clean restore must contain precisely the
+original 100 rows. The separate source must retain row 101.
+
+The opt-in `--loopback` fallback uses an ephemeral local SCRAM account on
+127.0.0.1 only for hosts unable to bind Unix sockets. The hosted test uses
+the default socket. No existing cluster or account is needed.

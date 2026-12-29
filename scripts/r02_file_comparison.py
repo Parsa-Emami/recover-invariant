@@ -26,13 +26,13 @@ def rows(count):
 
 def interrupt(command, destination, env, marker_count, timeout=90):
     """Stop only this lab's restore after it begins creating the extra files."""
-    with subprocess.Popen(command, cwd=destination, env=env,
+    with subprocess.Popen(command, cwd=destination, env=env, start_new_session=True,
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as proc:
         try:
             deadline = time.monotonic() + timeout
             while proc.poll() is None and time.monotonic() < deadline:
                 if next(destination.glob("markers/*.dat"), None) is not None:
-                    proc.kill()
+                    os.killpg(proc.pid, signal.SIGKILL)
                     code = proc.wait(timeout=10)
                     count = len(list(destination.glob("markers/*.dat")))
                     if code == -signal.SIGKILL and 0 < count < marker_count:
@@ -42,7 +42,7 @@ def interrupt(command, destination, env, marker_count, timeout=90):
             raise RuntimeError("restore did not reach interruption barrier")
         finally:
             if proc.poll() is None:
-                proc.kill()
+                os.killpg(proc.pid, signal.SIGKILL)
                 proc.wait(timeout=10)
 
 

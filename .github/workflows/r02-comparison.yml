@@ -14,17 +14,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Install distro-packaged comparison tools
+      - name: Verify the Borg reference binary and record packaged Restic
         run: |
+          set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends restic borgbackup
-          dpkg-query -W restic borgbackup
+          sudo apt-get install -y --no-install-recommends restic
+          dpkg-query -W restic
+          tools="$(mktemp -d "$RUNNER_TEMP/r02-borg.XXXXXX")"
+          curl --fail --silent --show-error --location --proto '=https' --retry 2 --max-time 180 \
+            https://github.com/borgbackup/borg/releases/download/1.4.5/borg-linux-glibc231-x86_64 -o "$tools/borg"
+          echo "c8457f70660064d0f45b38283ab4cc65b342970012013201d3aec713a75898fb  $tools/borg" | sha256sum -c -
+          chmod 500 "$tools/borg"
+          "$tools/borg" --version | grep -Fx 'borg 1.4.5'
+          echo "$tools" >> "$GITHUB_PATH"
           grep MemTotal /proc/meminfo
           findmnt -n -o FSTYPE --target /tmp
       - name: Execute real comparison cases
         run: python3 scripts/r02_file_comparison.py
   physical:
-    name: Three pgBackRest synthetic restores
+    name: Logical and physical PostgreSQL recovery
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -41,3 +49,5 @@ jobs:
           findmnt -n -o FSTYPE --target /tmp
       - name: Check the restore, missing backup, interruption and cleanup
         run: PATH="/usr/lib/postgresql/16/bin:$PATH" python3 -B scripts/r02_physical.py
+      - name: Check pg_dump and pg_restore with missing, corrupt and interrupted inputs
+        run: PATH="/usr/lib/postgresql/16/bin:$PATH" python3 -B scripts/r02_logical.py
