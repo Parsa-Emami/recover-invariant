@@ -1,5 +1,5 @@
 diff --git a/prototype/r07/Containerfile b/prototype/r07/Containerfile
-index 0afd3ce..d31813d 100644
+index 0afd3ce..e445d86 100644
 --- a/prototype/r07/Containerfile
 +++ b/prototype/r07/Containerfile
 @@ -1 +1 @@
@@ -22,8 +22,8 @@ index 0afd3ce..d31813d 100644
 +    test "$(id -u postgres):$(id -g postgres)" = "70:70"; \
 +    apk --logfile=no --no-network --repositories-file /dev/null --no-cache add --upgrade /tmp/r07/*.apk; \
 +    rm -r /tmp/r07; \
-+    rm /usr/local/bin/gosu /usr/local/bin/su-exec; \
-+    test ! -e /usr/local/bin/gosu; test ! -L /usr/local/bin/su-exec
++    rm /usr/local/bin/gosu; rm -f /usr/local/bin/su-exec; \
++    test ! -e /usr/local/bin/gosu; test ! -e /usr/local/bin/su-exec; test ! -L /usr/local/bin/su-exec
 +USER 70:70
 diff --git a/prototype/r07/main.go b/prototype/r07/main.go
 index 4738c36..2ba3683 100644
