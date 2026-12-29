@@ -11,7 +11,7 @@ The proof of concept uses Python's standard library and runs locally on syntheti
 | Phase | Deliverable | State | Acceptance evidence |
 | --- | --- | --- | --- |
 | R01 | Problem research | Documented | [Desk research, candidate users, baseline workflow and evidence requirements](docs/research/R01-problem-research.md). User hypotheses remain subject to R03. |
-| R02 | Competitive analysis | Partial | [Six real Restic/Borg comparisons passed](https://github.com/Parsa-Emami/recover-invariant/actions/runs/46250068309/job/141306081528); pgBackRest, Velero and remaining negative cases pending. |
+| R02 | Competitive analysis | Synthetic trials complete | [Five local recovery comparisons with explicit limits](docs/evidence/R02-recovery-comparison.md). Independent acceptance remains open. |
 | R03 | User discovery | Planned | Interview three consenting candidate users and validate the proposed workflow and evidence format. [Opt-in invitation](https://github.com/Parsa-Emami/recover-invariant/issues/35). |
 | R04 | Product specification | Draft | Define the MVP input, output, acceptance fixtures, compatibility and exit behavior. |
 | R05 | Architecture | Draft | Review trust boundaries, isolation and failure behavior. Record decisions as ADRs. |

@@ -1,7 +1,9 @@
-# R02 · Comparative experiment protocol (draft)
+# R02 · Comparative experiment protocol
 
 Baseline: [34e760ef](https://github.com/Parsa-Emami/recover-invariant/commit/34e760eff665f52ee73c677e61395be81220c5bc).
 The [initial file-recovery run](https://github.com/Parsa-Emami/recover-invariant/actions/runs/46250068309/job/141306081528) covers three Restic and three Borg trials. It does not close R02 or establish comparative performance.
+
+See the [five experimental results and trade-offs](../evidence/R02-recovery-comparison.md).
 
 ## Common workload and observations
 Use only generated, non-sensitive data in a disposable environment. Generate a deterministic 100-row event table with ordered integer IDs, integer UTC timestamps and known values; export sorted canonical rows and their SHA-256 digest. Record the exact tool version, image digest or package version, OS, CPU/RAM, storage type, configuration, start/end timestamps and exit codes. Take a backup, append one synthetic event after the backup, restore to a fresh target, compare the exact restored rows and latest timestamp to the pre-backup and post-backup expectations, check health, then remove only experiment-owned resources. Run a positive restore, corrupted/missing archive case, and an interrupted restore; do not repair source data. Repeat three times per case for initial engineering evidence; do not infer production guarantees.

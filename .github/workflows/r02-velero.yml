@@ -1,0 +1,44 @@
+name: Disposable Velero comparison
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/r02-velero.yml'
+      - 'scripts/r02_velero.py'
+      - 'tests/test_r02_velero.py'
+      - 'docs/research/R02-velero.md'
+permissions:
+  contents: read
+jobs:
+  comparison:
+    if: github.repository == 'Parsa-Emami/recover-invariant' && github.event.pull_request.head.repo.full_name == github.repository
+    name: Synthetic PVC recovery in a disposable cluster
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify pinned upstream command line tools
+        run: |
+          set -euo pipefail
+          mkdir -m 700 "$RUNNER_TEMP/r02-bin"
+          cd "$RUNNER_TEMP/r02-bin"
+          curl -fsSL --proto '=https' --proto-redir '=https' --retry 2 https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64 -o kind
+          curl -fsSL --proto '=https' --proto-redir '=https' --retry 2 https://dl.k8s.io/release/v1.35.8/bin/linux/amd64/kubectl -o kubectl
+          curl -fsSL --proto '=https' --proto-redir '=https' --retry 2 https://github.com/velero-io/velero/releases/download/v1.19.0/velero-v1.19.0-linux-amd64.tar.gz -o velero.tar.gz
+          sha256sum -c <<'SUMS'
+          aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d  kind
+          874d5e72dbb819f43cff16bcd1e4f8bac5b7f2361fe1e55049b0a6c676fb0cbf  kubectl
+          048d6965f152e9fe3e39e290caa3e8297009eaaa071946ff414417de20281ffe  velero.tar.gz
+          SUMS
+          tar xzf velero.tar.gz --strip-components=1 velero-v1.19.0-linux-amd64/velero
+          chmod 700 kind kubectl velero
+          ./kind version
+          ./kubectl version --client
+          ./velero version --client-only
+          grep -m1 'model name' /proc/cpuinfo
+          grep MemTotal /proc/meminfo
+          findmnt -n -o FSTYPE --target /var/lib/docker
+      - name: Exercise three positive, missing and interrupted restores
+        run: python3 -B scripts/r02_velero.py
