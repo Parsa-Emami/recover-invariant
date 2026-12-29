@@ -1,0 +1,117 @@
+diff --git a/prototype/r07/Containerfile b/prototype/r07/Containerfile
+index 0afd3ce..d31813d 100644
+--- a/prototype/r07/Containerfile
++++ b/prototype/r07/Containerfile
+@@ -1 +1 @@
+-FROM docker.io/library/postgres@sha256:e80acae3f1109e8e4533618b594918936f2858c63afc7204c4773148a673add8
++FROM docker.io/library/postgres@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+@@ -3,4 +3,2 @@ FROM docker.io/library/postgres@sha256:e80acae3f1109e8e4533618b594918936f2858c63
+-LABEL io.recover-invariant.r07.variant="postgres17-alpine3.24-remediation"
+-
+-COPY gosu /usr/local/bin/gosu
+-COPY libxml2.apk /tmp/r07-libxml2.apk
++LABEL io.recover-invariant.r07.variant="postgres17-alpine3.25-unprivileged"
++COPY *.apk /tmp/r07/
+@@ -8,4 +6,8 @@ RUN set -eux; \
+-    chmod 0755 /usr/local/bin/gosu; \
+-    apk --logfile=no --repositories-file /dev/null --no-network --no-cache add --upgrade /tmp/r07-libxml2.apk; \
+-    rm /tmp/r07-libxml2.apk; \
+-    gosu nobody true
++    test "$(cut -d. -f1,2 /etc/alpine-release)" = 3.25; \
++    test "$PG_MAJOR" = 17; \
++    test "$(id -u postgres):$(id -g postgres)" = "70:70"; \
++    apk --logfile=no --no-network --repositories-file /dev/null --no-cache add --upgrade /tmp/r07/*.apk; \
++    rm -r /tmp/r07; \
++    rm /usr/local/bin/gosu /usr/local/bin/su-exec; \
++    test ! -e /usr/local/bin/gosu; test ! -L /usr/local/bin/su-exec
++USER 70:70
+diff --git a/prototype/r07/main.go b/prototype/r07/main.go
+index 4738c36..2ba3683 100644
+--- a/prototype/r07/main.go
++++ b/prototype/r07/main.go
+@@ -37 +37 @@ var localImageID = regexp.MustCompile(`^[0-9a-f]{64}$`)
+-const imageVariant = "postgres17-alpine3.24-remediation"
++const imageVariant = "postgres17-alpine3.25-unprivileged"
+@@ -125 +125 @@ func start(ctx context.Context,r runner,name,id,image string) bool {
+-		"--memory=512m","--cpus=1","--read-only","--image-volume=ignore","--tmpfs","/var/lib/postgresql:rw,size=256m","--tmpfs","/var/run/postgresql:rw,size=16m",
++		"--memory=512m","--cpus=1","--read-only","--image-volume=ignore","--tmpfs","/var/lib/postgresql:rw,uid=70,gid=70,mode=0700,size=256m","--tmpfs","/var/run/postgresql:rw,uid=70,gid=70,mode=0700,size=16m",
+diff --git a/scripts/build_r07_image.sh b/scripts/build_r07_image.sh
+index 5a89a35..0a9be27 100644
+--- a/scripts/build_r07_image.sh
++++ b/scripts/build_r07_image.sh
+@@ -7,2 +7 @@ containerfile=prototype/r07/Containerfile
+-base=docker.io/library/postgres@sha256:e80acae3f1109e8e4533618b594918936f2858c63afc7204c4773148a673add8
+-gosu_commit=29b939aa5bd4dc588af765b8248f6e39150d2565
++base=docker.io/library/postgres@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+@@ -19,3 +18,3 @@ download() {
+-mkdir "$work/tools" "$work/context" "$work/gosu"
+-download https://go.dev/dl/go1.27.4.linux-amd64.tar.gz "$work/go.tar.gz" \
+-  7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840
++mkdir "$work/tools" "$work/context"
++download https://go.dev/dl/go1.27.5.linux-amd64.tar.gz "$work/go.tar.gz" \
++  174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91
+@@ -24,21 +23,8 @@ gowith="$work/tools/go/bin/go"
+-download https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/libxml2-2.13.9-r5.apk \
+-  "$work/context/libxml2.apk" b7d56295eab909875e724992b53ccc242fa792b40d682f303595f958a97b0224
+-
+-git -C "$work/gosu" init --quiet
+-git -C "$work/gosu" fetch --quiet --depth 1 https://github.com/tianon/gosu.git "$gosu_commit"
+-git -C "$work/gosu" -c advice.detachedHead=false checkout --quiet --detach FETCH_HEAD
+-test "$(git -C "$work/gosu" rev-parse HEAD)" = "$gosu_commit"
+-(
+-  cd "$work/gosu"
+-  export GOTOOLCHAIN=local GOOS=linux GOARCH=amd64 GOAMD64=v1 CGO_ENABLED=0
+-  export GOPATH="$work/gopath" GOCACHE="$work/go-cache" GOWORK=off GOENV=off GOFLAGS=
+-  export GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org
+-  "$gowith" mod download
+-  "$gowith" mod verify
+-  git diff --exit-code -- go.mod go.sum
+-  GOPROXY=off "$gowith" build -mod=readonly -trimpath -buildvcs=false -ldflags '-s -w -buildid=' \
+-    -o "$work/context/gosu" .
+-  "$gowith" version -m "$work/context/gosu"
+-)
+-printf '%s  %s\n' 56ec213e0e459df8a1129d8754c6decbdebe25f9734283a6fba26ed46779482c \
+-  "$work/context/gosu" | sha256sum -c -
++download https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86_64/busybox-1.38.0-r13.apk \
++  "$work/context/busybox-1.38.0-r13.apk" c052b732278c0ddae64ae49c1e1c0c0243a2657402a3dbd2028d6e75f24b1c8b
++download https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86_64/busybox-binsh-1.38.0-r13.apk \
++  "$work/context/busybox-binsh-1.38.0-r13.apk" dff14c9e59422138bc9317b8a6eedaf23aae8ed05b82b02a7d3a1dbf12cad7a4
++download https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86_64/ssl_client-1.38.0-r13.apk \
++  "$work/context/ssl_client-1.38.0-r13.apk" 5933ae84f4ad0d1e60752ff39a8016e4a649f0e6817f3cb712f82234a7e97b0f
++download https://dl-cdn.alpinelinux.org/alpine/v3.25/main/x86_64/krb5-libs-1.22.5-r0.apk \
++  "$work/context/krb5-libs-1.22.5-r0.apk" 983c76541fd9f466a2c37685e3b0c6214c5646284cfbfcb66a02e149ea87875b
+@@ -51,3 +37,2 @@ build_and_export() {
+-  install -m 0755 "$work/context/gosu" "$output/context/gosu"
+-  install -m 0644 "$work/context/libxml2.apk" "$output/context/libxml2.apk"
+-  touch -d "@$epoch" "$output/context/gosu" "$output/context/libxml2.apk"
++  install -m 0644 "$work"/context/*.apk "$output/context/"
++  touch -d "@$epoch" "$output"/context/*.apk
+@@ -67,0 +53 @@ printf '%s\n' "$id" > "$work/image-id"
++test "$(podman --remote=false image inspect --format '{{.Config.User}}' "$id")" = '70:70'
+@@ -73,0 +60 @@ tar -xzf "$work/trivy.tar.gz" -C "$work/tools" trivy
++GOTOOLCHAIN=local GOPROXY=off GO111MODULE=off "$gowith" test ./prototype/r07
+diff --git a/scripts/verify_postgres_scan.py b/scripts/verify_postgres_scan.py
+index 427ca72..a6f10ea 100644
+--- a/scripts/verify_postgres_scan.py
++++ b/scripts/verify_postgres_scan.py
+@@ -19,6 +19,8 @@ def verify(report, image):
+-    gosu_targets = [item for item in results if item["Type"] == "gobinary"
+-                    and item["Target"] == "usr/local/bin/gosu"]
+-    expected = ((os_targets, "libxml2", "2.13.9-r5"), (gosu_targets, "stdlib", "v1.27.4"))
+-    for targets, name, version in expected:
+-        if len(targets) != 1 or not any(p["Name"] == name and p["Version"] == version
+-                                        for p in targets[0]["Packages"]):
++    if not metadata["OS"]["Name"].startswith("3.25.") or len(os_targets) != 1:
++        raise ValueError("missing Alpine 3.25 coverage")
++    if any(item.get("Target", "").split("/")[-1] in ("gosu", "su-exec") for item in results):
++        raise ValueError("unexpected privilege switching binary")
++    packages = {p["Name"]: p["Version"] for p in os_targets[0]["Packages"]}
++    for name, version in {"busybox": "1.38.0-r13", "ssl_client": "1.38.0-r13",
++                          "busybox-binsh": "1.38.0-r13", "krb5-libs": "1.22.5-r0"}.items():
++        if packages.get(name) != version:
+@@ -25,0 +28,2 @@ def verify(report, image):
++    if not packages.get("libxml2"):
++        raise ValueError("missing libxml2 coverage")
+@@ -32 +36 @@ def verify(report, image):
+-    print(f"Image ID {image} verified. Alpine and gosu packages scanned. HIGH/CRITICAL findings: 0.")
++    print(f"Image ID {image} verified. Updated Alpine package coverage verified. HIGH/CRITICAL findings: 0.")
