@@ -69,7 +69,7 @@ After the [December 29 scan](https://github.com/Parsa-Emami/recover-invariant/ac
 blocked the historical R07 image, the workflow applies a revision-specific
 [build patch](../scripts/r07-alpine325.patch) to the isolated checkout.
 It uses the official PostgreSQL 17 Alpine 3.25 digest, four hash-locked Alpine
-updates, a non-root database UID, owned temporary directories and no privilege
+updates, a non-root database UID, isolated temporary directories and no privilege
 switching helpers in the final filesystem. The comparison of cold OCI builds,
 full image scan, HIGH/CRITICAL threshold including unfixed issues, rootless
 execution and cleanup checks all remain mandatory. Final-filesystem scans

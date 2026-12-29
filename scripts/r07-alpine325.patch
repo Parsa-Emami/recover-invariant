@@ -26,15 +26,17 @@ index 0afd3ce..e445d86 100644
 +    test ! -e /usr/local/bin/gosu; test ! -e /usr/local/bin/su-exec; test ! -L /usr/local/bin/su-exec
 +USER 70:70
 diff --git a/prototype/r07/main.go b/prototype/r07/main.go
-index 4738c36..2ba3683 100644
+index 4738c36..d8ea808 100644
 --- a/prototype/r07/main.go
 +++ b/prototype/r07/main.go
 @@ -37 +37 @@ var localImageID = regexp.MustCompile(`^[0-9a-f]{64}$`)
 -const imageVariant = "postgres17-alpine3.24-remediation"
 +const imageVariant = "postgres17-alpine3.25-unprivileged"
-@@ -125 +125 @@ func start(ctx context.Context,r runner,name,id,image string) bool {
+@@ -96,0 +97 @@ func localRunner(binary string) runner {
++        if len(args)>0 && args[0]=="run" { cmd.Stderr=os.Stderr }
+@@ -125 +126 @@ func start(ctx context.Context,r runner,name,id,image string) bool {
 -		"--memory=512m","--cpus=1","--read-only","--image-volume=ignore","--tmpfs","/var/lib/postgresql:rw,size=256m","--tmpfs","/var/run/postgresql:rw,size=16m",
-+		"--memory=512m","--cpus=1","--read-only","--image-volume=ignore","--tmpfs","/var/lib/postgresql:rw,uid=70,gid=70,mode=0700,size=256m","--tmpfs","/var/run/postgresql:rw,uid=70,gid=70,mode=0700,size=16m",
++		"--memory=512m","--cpus=1","--read-only","--image-volume=ignore","--tmpfs","/var/lib/postgresql:rw,mode=1777,size=256m","--tmpfs","/var/run/postgresql:rw,mode=1777,size=16m",
 diff --git a/scripts/build_r07_image.sh b/scripts/build_r07_image.sh
 index 5a89a35..0a9be27 100644
 --- a/scripts/build_r07_image.sh
