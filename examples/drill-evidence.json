@@ -1,0 +1,159 @@
+{
+  "schema": "recover-invariant.drills.v1",
+  "postgres": [
+    {
+      "schema": "recover-invariant.restore.v1",
+      "status": "ok",
+      "findings": [],
+      "image": "1bd6da4ad0327a91d393b50e728fc57ef6aa12de0fa2cc2b2aeef8742bfdc3f5",
+      "archive_sha256": "d161e225b9b5c391ee02549daca4d55ad345536540952d948d4d70affa2247c6",
+      "rto_ms": 1359,
+      "source_watermark_s": 180,
+      "restored_watermark_s": 120,
+      "synthetic_data_gap_s": 60,
+      "rows_match": true,
+      "health_ok": true,
+      "cleanup_verified": true,
+      "podman_version": "podman version 4.9.3",
+      "postgres_version": "170012"
+    },
+    {
+      "schema": "recover-invariant.restore.v1",
+      "status": "findings",
+      "findings": [
+        "restore_failed"
+      ],
+      "image": "1bd6da4ad0327a91d393b50e728fc57ef6aa12de0fa2cc2b2aeef8742bfdc3f5",
+      "archive_sha256": "a547604018d0afb5dce2fb9f673da01964465092eed250edfcf8bc9cad40aca4",
+      "rto_ms": null,
+      "source_watermark_s": 180,
+      "restored_watermark_s": null,
+      "synthetic_data_gap_s": null,
+      "rows_match": null,
+      "health_ok": null,
+      "cleanup_verified": true,
+      "podman_version": "podman version 4.9.3",
+      "postgres_version": "170012"
+    },
+    {
+      "schema": "recover-invariant.restore.v1",
+      "status": "findings",
+      "findings": [
+        "synthetic_rpo_budget_exceeded"
+      ],
+      "image": "1bd6da4ad0327a91d393b50e728fc57ef6aa12de0fa2cc2b2aeef8742bfdc3f5",
+      "archive_sha256": "7faf92a6446284a655932f5068986755d96b16e3dff79ee28174c5570613af68",
+      "rto_ms": 1361,
+      "source_watermark_s": 180,
+      "restored_watermark_s": 120,
+      "synthetic_data_gap_s": 60,
+      "rows_match": true,
+      "health_ok": true,
+      "cleanup_verified": true,
+      "podman_version": "podman version 4.9.3",
+      "postgres_version": "170012"
+    },
+    {
+      "schema": "recover-invariant.restore.v1",
+      "status": "findings",
+      "findings": [
+        "backup_failed",
+        "interrupted"
+      ],
+      "image": "1bd6da4ad0327a91d393b50e728fc57ef6aa12de0fa2cc2b2aeef8742bfdc3f5",
+      "rto_ms": null,
+      "source_watermark_s": null,
+      "restored_watermark_s": null,
+      "synthetic_data_gap_s": null,
+      "rows_match": null,
+      "health_ok": null,
+      "cleanup_verified": true,
+      "podman_version": "podman version 4.9.3",
+      "postgres_version": "170012"
+    }
+  ],
+  "restic": [
+    {
+      "case": "positive",
+      "cleanup_verified": true,
+      "exit": 0,
+      "findings": [],
+      "integrity_check": true,
+      "max_gap_s": 60,
+      "restic_version": "0.20.0",
+      "restore_and_verify_ms": 715,
+      "restore_exit": 0,
+      "restored_watermark_s": 6000,
+      "rows_match": true,
+      "rows_restored": 100,
+      "schema": "recover-invariant.restic.report.v1",
+      "sha256": "0c2625a812bf7e2f58f689dbef30c9b7edf5df9b7d62970ce1051fbc49f79a1d",
+      "source_watermark_s": 6060,
+      "status": "ok",
+      "synthetic_gap_s": 60
+    },
+    {
+      "case": "missing",
+      "cleanup_verified": true,
+      "exit": 1,
+      "findings": [
+        "snapshot_unavailable"
+      ],
+      "integrity_check": true,
+      "max_gap_s": 60,
+      "restic_version": "0.20.0",
+      "restore_and_verify_ms": null,
+      "restore_exit": 1,
+      "restored_watermark_s": null,
+      "rows_match": null,
+      "rows_restored": null,
+      "schema": "recover-invariant.restic.report.v1",
+      "sha256": null,
+      "source_watermark_s": 6060,
+      "status": "findings",
+      "synthetic_gap_s": null
+    },
+    {
+      "case": "corrupt",
+      "cleanup_verified": true,
+      "exit": 1,
+      "findings": [
+        "integrity_check_failed"
+      ],
+      "integrity_check": false,
+      "max_gap_s": 60,
+      "restic_version": "0.20.0",
+      "restore_and_verify_ms": null,
+      "restore_exit": null,
+      "restored_watermark_s": null,
+      "rows_match": null,
+      "rows_restored": null,
+      "schema": "recover-invariant.restic.report.v1",
+      "sha256": null,
+      "source_watermark_s": 6060,
+      "status": "findings",
+      "synthetic_gap_s": null
+    },
+    {
+      "case": "budget",
+      "cleanup_verified": true,
+      "exit": 1,
+      "findings": [
+        "synthetic_gap_budget_exceeded"
+      ],
+      "integrity_check": true,
+      "max_gap_s": 0,
+      "restic_version": "0.20.0",
+      "restore_and_verify_ms": 715,
+      "restore_exit": 0,
+      "restored_watermark_s": 6000,
+      "rows_match": true,
+      "rows_restored": 100,
+      "schema": "recover-invariant.restic.report.v1",
+      "sha256": "0c2625a812bf7e2f58f689dbef30c9b7edf5df9b7d62970ce1051fbc49f79a1d",
+      "source_watermark_s": 6060,
+      "status": "findings",
+      "synthetic_gap_s": 60
+    }
+  ]
+}

@@ -39,3 +39,9 @@ The second command deliberately exits with status 1 and reports `checksum_mismat
 
 - [Community and starter tasks](docs/community.md) · [Governance](GOVERNANCE.md)
 - [Continuous maintenance and CI health](docs/maintenance.md)
+
+### Replay the restore evidence
+
+Run `python3 check.py examples/drill-evidence.json --drill-evidence` to check
+eight recorded PostgreSQL and Restic scenarios without a database or backup
+client. See [CLI scope and source runs](docs/cli.md#inspect-recorded-restore-drills-offline).
