@@ -7,6 +7,7 @@ on:
       - 'check.py'
       - 'scripts/collect_drills.py'
       - 'scripts/r07-alpine325.patch'
+      - 'scripts/build_drill_restic.sh'
       - 'tests/test_drill_evidence.py'
   push:
     branches: [main]
@@ -16,6 +17,7 @@ on:
       - 'check.py'
       - 'scripts/collect_drills.py'
       - 'scripts/r07-alpine325.patch'
+      - 'scripts/build_drill_restic.sh'
       - 'tests/test_drill_evidence.py'
   workflow_dispatch:
 permissions:
@@ -54,13 +56,13 @@ jobs:
           git apply --unidiff-zero "$GITHUB_WORKSPACE/scripts/r07-alpine325.patch"
           mkdir -m 700 "$RUNNER_TEMP/postgres-proofs"
           bash scripts/run_r07_acceptance.sh "$RUNNER_TEMP/postgres-proofs"
-      - name: Verify signed Restic distribution and scan the exact executable
+      - name: Verify signed Restic source and scan the exact rebuilt executable
         working-directory: external/r10
         run: |
           set -euo pipefail
           test "$(id -u)" -ne 0
-          bash scripts/fetch_r10_restic.sh "$RUNNER_TEMP/restic-audit"
           pg="$RUNNER_TEMP/postgres-proofs"
+          bash "$GITHUB_WORKSPACE/scripts/build_drill_restic.sh" "$RUNNER_TEMP/restic-audit" "$pg/tools/go/bin/go"
           scan_exit=0
           "$pg/tools/trivy" rootfs --cache-dir "$pg/trivy-cache" --ignorefile /dev/null --scanners vuln \
             --severity HIGH,CRITICAL --ignore-unfixed=false --exit-code 1 --format json \

@@ -74,3 +74,11 @@ switching helpers in the final filesystem. The comparison of cold OCI builds,
 full image scan, HIGH/CRITICAL threshold including unfixed issues, rootless
 execution and cleanup checks all remain mandatory. Final-filesystem scans
 cannot establish the safety of inherited image layers.
+
+The [upstream prebuilt Restic 0.20.0 executable](https://github.com/Parsa-Emami/recover-invariant/actions/runs/52513902017/job/162466167747)
+also failed the advisory policy. The CI-only rebuild uses the signed 0.20.0
+source archive, pinned Go 1.27.5, x/net v0.64.0 and its required module
+updates. The upstream signature authenticates the unmodified source archive
+only. The custom binary is marked as a rebuild, scanned before use and never
+distributed. The JSON field records the upstream semantic version. See the
+job log for exact toolchain, module versions and executable digest.
