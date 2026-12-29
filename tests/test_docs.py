@@ -1,3 +1,7 @@
+import json
+import re
+import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -14,6 +18,37 @@ class DocumentationTests(unittest.TestCase):
 
     def test_documented_examples(self):
         smoke(ROOT)
+
+    def test_upgrade_examples_preserve_the_source_and_discard_failed_output(self):
+        guide = (ROOT / "docs/cli.md").read_text(encoding="utf-8").split("## Upgrade\n", 1)[1]
+        success, failure = re.findall(r"```sh\n(.*?)```", guide.split("\n## ", 1)[0], re.S)
+        function, call = success.rsplit("check_upgrade examples/pass.json", 1)
+        self.assertFalse(call.strip())
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for module in ROOT.glob("*.py"):
+                shutil.copyfile(module, root / module.name)
+            examples = root / "examples"
+            examples.mkdir()
+            for name in ("pass.json", "backup.txt"):
+                shutil.copyfile(ROOT / "examples" / name, examples / name)
+            (examples / "upgraded.json").write_text("existing user file", encoding="utf-8")
+
+            def snapshot():
+                return {file.name: (file.stat().st_ino, file.read_bytes()) for file in examples.iterdir()}
+
+            original = snapshot()
+            valid = subprocess.run(["sh", "-c", success], cwd=root, text=True,
+                                   capture_output=True, timeout=15, check=False)
+            self.assertEqual((valid.returncode, valid.stderr), (0, ""))
+            self.assertEqual(json.loads(valid.stdout), {
+                "schema": "recover-invariant.checksum.report.v1", "status": "ok", "findings": []})
+            self.assertEqual(snapshot(), original)
+            invalid = subprocess.run(["sh", "-c", function + failure], cwd=root, text=True,
+                                     capture_output=True, timeout=15, check=False)
+            self.assertEqual((invalid.returncode, invalid.stdout), (2, ""))
+            self.assertEqual(invalid.stderr, "Upgrade failed (exit 2). Verification skipped.\n")
+            self.assertEqual(snapshot(), original)
 
     def test_missing_target(self):
         with self.assertRaises(ValueError):
