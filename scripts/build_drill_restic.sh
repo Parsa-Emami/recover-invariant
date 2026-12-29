@@ -35,7 +35,7 @@ tar --no-same-owner -xzf source.tar.gz
 cd restic-0.20.0
 test "$(cat VERSION)" = 0.20.0
 export GOENV=off GOWORK=off GOTOOLCHAIN=local GOPATH="$work/modules" GOCACHE="$work/cache"
-export GOOS=linux GOARCH=amd64 GOAMD64=v1 CGO_ENABLED=0 GOFLAGS=
+export GOOS=linux GOARCH=amd64 GOAMD64=v1 CGO_ENABLED=0 GOFLAGS=-modcacherw
 export GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org
 "$go" mod edit -require=golang.org/x/net@v0.64.0 -require=golang.org/x/crypto@v0.60.0 \
   -require=golang.org/x/sys@v0.50.0 -require=golang.org/x/term@v0.48.0 -require=golang.org/x/text@v0.44.0
