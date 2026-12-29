@@ -55,3 +55,12 @@ recomputes the expected 100-row Restic digest. PostgreSQL archive digests are
 checked for syntax only. Reports cannot authenticate their origin, verify an
 unseen archive, substitute for independent tests or prove production recovery.
 The command never launches a database, opens a backup or contacts a service.
+
+The [fresh drill workflow](../.github/workflows/restore-matrix.yml) loads only
+the specified revisions of the two test harnesses. It rechecks OCI build
+identity, image advisories, Restic distribution signatures and executable
+coverage before using the fixtures. The collector expects exactly three
+PostgreSQL reports, one interruption record plus its cleanup confirmation,
+and four Restic JSON lines. It writes a combined bundle only after validation.
+The source-only distribution remains offline. These optional tests do not
+accept credentials, a remote database or an existing backup repository.

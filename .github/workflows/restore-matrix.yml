@@ -1,0 +1,85 @@
+name: Verify fresh synthetic drill evidence
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/restore-matrix.yml'
+      - 'drill_evidence.py'
+      - 'check.py'
+      - 'scripts/collect_drills.py'
+      - 'tests/test_drill_evidence.py'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/restore-matrix.yml'
+      - 'drill_evidence.py'
+      - 'check.py'
+      - 'scripts/collect_drills.py'
+      - 'tests/test_drill_evidence.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Load pinned PostgreSQL test harness
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Parsa-Emami/recover-invariant
+          ref: e94e5b1ab664e175f4b84c60eeb8a3074c13ec2f
+          path: external/r07
+          persist-credentials: false
+      - name: Load pinned Restic test harness
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Parsa-Emami/recover-invariant
+          ref: fc2b2461e4723ee20768088ac88102d288807b6a
+          path: external/r10
+          persist-credentials: false
+      - name: Require reproducible scanned PostgreSQL image and four rootless drills
+        working-directory: external/r07
+        env:
+          GOTOOLCHAIN: local
+          GOPROXY: off
+        run: |
+          set -euo pipefail
+          mkdir -m 700 "$RUNNER_TEMP/postgres-proofs"
+          bash scripts/run_r07_acceptance.sh "$RUNNER_TEMP/postgres-proofs"
+      - name: Verify signed Restic distribution and scan the exact executable
+        working-directory: external/r10
+        run: |
+          set -euo pipefail
+          test "$(id -u)" -ne 0
+          bash scripts/fetch_r10_restic.sh "$RUNNER_TEMP/restic-audit"
+          pg="$RUNNER_TEMP/postgres-proofs"
+          "$pg/tools/trivy" rootfs --cache-dir "$pg/trivy-cache" --ignorefile /dev/null --scanners vuln \
+            --severity HIGH,CRITICAL --ignore-unfixed=false --exit-code 1 --format json \
+            --output "$RUNNER_TEMP/restic-scan.json" --no-progress --timeout 8m "$RUNNER_TEMP/restic-audit"
+          python3 - "$RUNNER_TEMP/restic-scan.json" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding='utf-8') as src:
+              results = json.load(src).get('Results', [])
+          if not any(r.get('Type') == 'gobinary' and r.get('Target', '').split('/')[-1] == 'restic'
+                     for r in results) or any(r.get('Vulnerabilities') for r in results):
+              raise SystemExit('Restic binary coverage or advisory check failed')
+          PY
+      - name: Run four synthetic Restic scenarios
+        working-directory: external/r10
+        run: |
+          set -euo pipefail
+          PATH="$RUNNER_TEMP/restic-audit:$PATH" python3 -B -m tests_live_restic > "$RUNNER_TEMP/restic.jsonl"
+      - name: Verify freshly generated evidence with the consumer CLI
+        run: |
+          set -euo pipefail
+          python3 -B scripts/collect_drills.py "$RUNNER_TEMP/postgres-proofs" "$RUNNER_TEMP/restic.jsonl" > "$RUNNER_TEMP/drills.json"
+          python3 -B check.py --drill-evidence "$RUNNER_TEMP/drills.json"
+      - name: Check for leftover drill containers
+        if: always()
+        run: |
+          set -euo pipefail
+          ids="$(podman --remote=false ps -aq --filter label=io.recover-invariant.drill)"
+          test -z "$ids"
