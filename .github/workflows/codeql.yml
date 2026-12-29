@@ -29,3 +29,27 @@ jobs:
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934
         with:
           category: '/language:python'
+  go:
+    name: Analyze Go
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934
+        with:
+          languages: go
+          build-mode: manual
+          queries: security-extended
+      - name: Build Go spike for analysis
+        env:
+          GOTOOLCHAIN: local
+          GOPROXY: off
+        run: go build -o "$RUNNER_TEMP/recover-drill" prototype/r07/main.go
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934
+        with:
+          category: '/language:go'

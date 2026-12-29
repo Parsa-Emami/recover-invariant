@@ -10,6 +10,9 @@ DEPENDENCY_MANIFESTS = re.compile(
     r"go\.(mod|sum)|pom\.xml|Cargo\.(toml|lock)|Gemfile(\.lock)?|build\.gradle(\.kts)?|"
     r"gradle\.lockfile|composer\.(json|lock)|Dockerfile.*|Containerfile.*|.*\.whl)"
 )
+# The draft image Containerfile has a separate, required advisory scan in R07.
+REVIEWED_IMAGE_BUILD = Path("prototype/r07/Containerfile")
+IMAGE_SCAN_WORKFLOW = Path(".github/workflows/r07-live.yml")
 PINNED_ACTION = re.compile(r"^\s*(?:-\s*)?uses:\s+[-\w.]+/[-\w./]+@[0-9a-f]{40}\s*$")
 
 
@@ -24,7 +27,8 @@ def main():
     allowed = sys.stdlib_module_names | first_party
     errors = []
     for path in paths:
-        if DEPENDENCY_MANIFESTS.fullmatch(path.name):
+        reviewed_image = path == REVIEWED_IMAGE_BUILD and IMAGE_SCAN_WORKFLOW in paths
+        if DEPENDENCY_MANIFESTS.fullmatch(path.name) and not reviewed_image:
             errors.append(f"{path}: review the dependency and add lockfile-based advisory scanning")
         if path.suffix == ".py":
             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"), filename=str(path))):
