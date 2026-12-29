@@ -21,7 +21,15 @@ Before: candidate tools listed without an experiment. After: explicit common fix
 
 ## Executable first comparison
 
-`scripts/r02_file_comparison.py` and the dedicated R02 workflow execute real Restic and Borg backup, integrity check, restore, exact byte validation and missing-snapshot rejection three times per tool, using the same 100-row canonical export and a later event. Versions, SHA-256, monotonic restore-and-validation duration, synthetic gap, failure exit and cleanup are emitted to the run log. Distro package versions are recorded rather than claimed pinned; local repeatability requires matching those versions. This covers only the file-export layer; PostgreSQL logical restore is separately exercised by R07, while pgBackRest, Velero and interruption scenarios remain open. No successful result is claimed until logs are checked.
+`scripts/r02_file_comparison.py` and the dedicated R02 workflow execute real Restic and Borg backup, integrity check, restore, exact byte validation and missing-snapshot rejection three times per tool, using the same 100-row canonical export and a later event. Versions, SHA-256, monotonic restore-and-validation duration, synthetic gap, failure exit and cleanup are emitted to the run log. For the interruption trial, a separate snapshot in the disposable repository
+holds the same export and 1,024 small generated marker files. The harness
+stops its own restore only after the first marker appears. It requires both
+a child exit due to SIGKILL and a strictly incomplete set of marker files.
+The interrupted target is never reused. A fast completion, failure before
+writing anything or a changed input invalidates the trial. This measures
+a file-set interruption, not corruption within a file or database recovery.
+Distro tool versions are recorded at runtime. Use matching versions when
+reproducing these runner observations.
 
 ## Physical restore experiment
 

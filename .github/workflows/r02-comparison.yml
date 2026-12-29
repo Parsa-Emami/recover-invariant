@@ -19,6 +19,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends restic borgbackup
           dpkg-query -W restic borgbackup
+          grep MemTotal /proc/meminfo
+          findmnt -n -o FSTYPE --target /tmp
       - name: Execute real comparison cases
         run: python3 scripts/r02_file_comparison.py
   physical:

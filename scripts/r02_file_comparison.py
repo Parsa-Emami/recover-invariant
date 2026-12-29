@@ -1,9 +1,11 @@
 """R02 local comparison: synthetic file snapshots, no credentials or production resources."""
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
 import platform
 import secrets
+import signal
 import subprocess
 import tempfile
 import time
@@ -22,7 +24,54 @@ def rows(count):
     return "".join(f"{i},{i * 60},event-{i:03d}\n" for i in range(1, count + 1)).encode()
 
 
+def interrupt(command, destination, env, marker_count, timeout=90):
+    """Stop only this lab's restore after it begins creating the extra files."""
+    with subprocess.Popen(command, cwd=destination, env=env,
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as proc:
+        try:
+            deadline = time.monotonic() + timeout
+            while proc.poll() is None and time.monotonic() < deadline:
+                if next(destination.glob("markers/*.dat"), None) is not None:
+                    proc.kill()
+                    code = proc.wait(timeout=10)
+                    count = len(list(destination.glob("markers/*.dat")))
+                    if code == -signal.SIGKILL and 0 < count < marker_count:
+                        return code, count
+                    raise RuntimeError("no partial restore witnessed")
+                time.sleep(0.001)
+            raise RuntimeError("restore did not reach interruption barrier")
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=10)
+
+
+def interrupted_snapshot(tool, root, repo, env, before):
+    # Keep the timed single-file restore comparable to earlier observations.
+    src, out = root / "interruption-input", root / "partial"
+    src.mkdir()
+    out.mkdir()
+    (src / "rows.csv").write_bytes(before)
+    markers = src / "markers"
+    markers.mkdir()
+    count = 1024
+    for i in range(count):
+        (markers / f"{i:04d}.dat").write_bytes(hashlib.sha256(str(i).encode()).digest() * 128)
+    if tool == "restic":
+        run(["restic", "backup", "rows.csv", "markers"], cwd=src, env=env)
+        run(["restic", "check", "--read-data"], env=env)
+        cmd = ["restic", "restore", "latest", "--target", str(out)]
+    else:
+        run(["borg", "create", f"{repo}::interrupt", "rows.csv", "markers"], cwd=src, env=env)
+        run(["borg", "check", "--verify-data", str(repo)], env=env)
+        cmd = ["borg", "extract", f"{repo}::interrupt"]
+    code, observed = interrupt(cmd, out, env, count)
+    return {"interrupt_exit": code, "partial_markers": observed, "expected_markers": count}
+
+
 def compare(tool, iteration, root):
+    if tool not in ("borg", "restic"):
+        raise ValueError("unsupported tool")
     src = root / "source"
     src.mkdir()
     before = rows(100)
@@ -32,7 +81,8 @@ def compare(tool, iteration, root):
     out.mkdir()
     missing = root / "missing"
     missing.mkdir()
-    env = os.environ.copy()
+    env = {"HOME": str(root), "PATH": os.environ["PATH"], "LC_ALL": "C.UTF-8",
+           "TMPDIR": str(root), "XDG_CACHE_HOME": str(root / "cache")}
     if tool == "restic":
         env["RESTIC_REPOSITORY"] = str(repo)
         env["RESTIC_PASSWORD"] = secrets.token_hex(32)
@@ -60,10 +110,18 @@ def compare(tool, iteration, root):
         negative = run(["borg", "extract", f"{repo}::nonexistent"], cwd=missing, env=env, expected=1)
     if list(missing.rglob("rows.csv")):
         raise RuntimeError("missing archive produced recovery data")
-    return {"tool": tool, "iteration": iteration, "version": run([tool, "version" if tool == "restic" else "--version"]).stdout.strip(),
+    interrupted = interrupted_snapshot(tool, root, repo, env, before)
+    source = (src / "rows.csv").read_bytes()
+    if source != rows(101):
+        raise RuntimeError("source changed during restore")
+    def watermark(data):
+        return int(data.splitlines()[-1].split(b",")[1])
+    version = run([tool, "version" if tool == "restic" else "--version"], env=env)
+    return {"tool": tool, "iteration": iteration, "version": version.stdout.strip(),
+            "restore_exit": 0, "source_unchanged": True, **interrupted,
             "rows_restored": len(restored.splitlines()), "sha256": hashlib.sha256(restored).hexdigest(),
-            "source_watermark_s": 6060, "restored_watermark_s": 6000,
-            "synthetic_gap_s": 60, "restore_and_verify_ms": elapsed,
+            "source_watermark_s": watermark(source), "restored_watermark_s": watermark(restored),
+            "synthetic_gap_s": watermark(source) - watermark(restored), "restore_and_verify_ms": elapsed,
             "missing_archive_exit": negative.returncode, "integrity_check": "passed"}
 
 
@@ -72,9 +130,11 @@ def main():
                       "scope": "file export recovery only; no database health claim"}), flush=True)
     for tool in ("restic", "borg"):
         for iteration in range(1, 4):
+            started = datetime.now(timezone.utc).isoformat()
             with tempfile.TemporaryDirectory(prefix="recover-r02-") as directory:
                 root = Path(directory)
                 report = compare(tool, iteration, root)
+            report.update(started=started, finished=datetime.now(timezone.utc).isoformat())
             report["cleanup_verified"] = not root.exists()
             if not report["cleanup_verified"]:
                 raise RuntimeError("temporary directory not removed")
